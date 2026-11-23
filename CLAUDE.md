@@ -74,6 +74,8 @@ Các plugin và skill sau đã có sẵn trong phiên (đồng bộ từ tài kh
   - Cài bằng `claude plugin marketplace add addyosmani/agent-skills` rồi `claude plugin install agent-skills@addy-agent-skills` (cấp người dùng). Cập nhật: `claude plugin marketplace update addy-agent-skills`.
   - Các script trong `hooks/` của repo không được `plugin.json` đăng ký nên không tự chạy.
 - **`ponytail`** (https://github.com/DietrichGebert/ponytail): hiện chỉ có skill chính, đồng bộ từ claude.ai (`anthropic-skills:ponytail`). Bản plugin đầy đủ có thêm skill phụ và hook viết bằng Node, nên chưa cài vì máy chưa có Node.
+- **`claude-code-setup`** (plugin chính thức của Anthropic, https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-code-setup): skill `claude-automation-recommender` quét repo rồi gợi ý hook, skill, MCP, subagent nên dùng. Chỉ đọc, không sửa file. Gọi bằng câu như "recommend automations for this project".
+  - Cài bằng `claude plugin install claude-code-setup@anthropic-plugin-directory` (cấp người dùng). Lưu ý: tên marketplace trên máy này là `anthropic-plugin-directory`, không phải `claude-plugins-official` như README ghi.
 
 ## Hướng dẫn và bộ nhớ từ claude.ai
 
