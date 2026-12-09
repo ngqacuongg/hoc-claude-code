@@ -4,5 +4,7 @@
 *.skill
 # Bản tóm tắt việc buổi sáng (riêng tư, không đăng công khai)
 briefs/
+# Bản nháp skill cá nhân để dán vào claude.ai (có thông tin riêng, không đăng công khai)
+skill-drafts/
 # Kết quả graphify (knowledge graph của repo, tạo lại được)
 graphify-out/
