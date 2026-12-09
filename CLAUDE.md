@@ -75,6 +75,9 @@ Các plugin và skill sau đã có sẵn trong phiên (đồng bộ từ tài kh
   - Cài bằng `claude plugin marketplace add addyosmani/agent-skills` rồi `claude plugin install agent-skills@addy-agent-skills` (cấp người dùng). Cập nhật: `claude plugin marketplace update addy-agent-skills`.
   - Các script trong `hooks/` của repo không được `plugin.json` đăng ký nên không tự chạy.
 - **`ponytail`** (https://github.com/DietrichGebert/ponytail): hiện chỉ có skill chính, đồng bộ từ claude.ai (`anthropic-skills:ponytail`). Bản plugin đầy đủ có thêm skill phụ và hook viết bằng Node, nên chưa cài vì máy chưa có Node.
+- **`web-design-guidelines`** (https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines, quy tắc gốc MIT): soát code giao diện theo khoảng 100 quy tắc của Vercel (truy cập, focus, form, chuyển động, chữ, ảnh, hiệu năng, chế độ tối), trả lỗi dạng `file:dòng`. Gọi bằng `/web-design-guidelines todo/index.html` hoặc câu như "review UI".
+  - Cài ở `~/.claude/skills/web-design-guidelines` bằng cách chép tay `SKILL.md` và `references/command.md`; SHA-256 của `command.md` khớp với số ghi trong `SKILL.md`. Cập nhật theo mục "Updating the Guidelines" trong `SKILL.md`.
+  - Vài quy tắc viết cho React/Next (hydration, `useState`) hoặc cho chữ tiếng Anh (Title Case, ngôi thứ hai); với trang HTML thuần tiếng Việt thì bỏ qua các mục đó.
 - **`claude-code-setup`** (plugin chính thức của Anthropic, https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-code-setup): skill `claude-automation-recommender` quét repo rồi gợi ý hook, skill, MCP, subagent nên dùng. Chỉ đọc, không sửa file. Gọi bằng câu như "recommend automations for this project".
   - Cài bằng `claude plugin install claude-code-setup@anthropic-plugin-directory` (cấp người dùng). Lưu ý: tên marketplace trên máy này là `anthropic-plugin-directory`, không phải `claude-plugins-official` như README ghi.
 
