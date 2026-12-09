@@ -8,16 +8,19 @@
   :root {
     --bg: #f6f5f1; --card: #ffffff; --text: #1f1f1c; --muted: #77756d;
     --line: #e4e2db; --accent: #2f6f5e; --accent-soft: #e2efe9; --danger: #b54a3c;
+    color-scheme: light;
   }
   /* Tối: theo hệ thống, trừ khi người dùng chọn tay (data-theme trên <html>) */
   :root[data-theme=dark] {
     --bg: #161614; --card: #201f1c; --text: #ecebe6; --muted: #9a988f;
     --line: #33322d; --accent: #6fbfa6; --accent-soft: #24352f; --danger: #e07a6a;
+    color-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme=light]) {
       --bg: #161614; --card: #201f1c; --text: #ecebe6; --muted: #9a988f;
       --line: #33322d; --accent: #6fbfa6; --accent-soft: #24352f; --danger: #e07a6a;
+      color-scheme: dark;
     }
   }
   * { box-sizing: border-box; }
@@ -91,13 +94,21 @@
   <div class="stats" id="stats"></div>
 
   <form id="form">
-    <input type="text" id="input" placeholder="Thêm việc cần làm…" autocomplete="off" required>
+    <input type="text" id="input" placeholder="Thêm việc cần làm…" aria-label="Việc cần làm" autocomplete="off" required>
     <button type="submit">Thêm</button>
   </form>
 
   <div class="carry" id="carry">
     <span id="carryText"></span>
     <button id="carryBtn">Chuyển sang</button>
+  </div>
+
+  <!-- Vùng aria-live luôn có trong trang, chỉ nội dung bên trong đổi, để trình đọc màn hình đọc được -->
+  <div aria-live="polite">
+    <div class="carry" id="undo">
+      <span id="undoText"></span>
+      <button id="undoBtn">Hoàn tác</button>
+    </div>
   </div>
 
   <ul id="list"></ul>
@@ -162,15 +173,21 @@ function render() {
   [...list].sort((a, b) => a.done - b.done).forEach(t => {
     const li = document.createElement('li');
     li.className = t.done ? 'done' : '';
-    li.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Đánh dấu xong"><span></span>
-                    <button class="edit" aria-label="Sửa">✎</button>
-                    <button class="del" aria-label="Xoá">✕</button>`;
+    li.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><span></span>
+                    <button class="edit">✎</button>
+                    <button class="del">✕</button>`;
     const span = li.querySelector('span');
     span.textContent = t.text;
+    // Nhãn kèm tên việc để trình đọc màn hình phân biệt từng dòng (gán qua setAttribute, không chèn vào HTML)
+    li.querySelector('input').setAttribute('aria-label', `Đánh dấu xong: ${t.text}`);
+    li.querySelector('.edit').setAttribute('aria-label', `Sửa: ${t.text}`);
+    li.querySelector('.del').setAttribute('aria-label', `Xoá: ${t.text}`);
     span.ondblclick = li.querySelector('.edit').onclick = () => startEdit(li, span, t);
     li.querySelector('input').onchange = () => { t.done = !t.done; save(); render(); };
     li.querySelector('.del').onclick = () => {
+      const index = list.indexOf(t);
       data[current] = list.filter(x => x.id !== t.id); save(); render();
+      showUndo(current, t, index);
     };
     ul.appendChild(li);
   });
@@ -192,6 +209,25 @@ function render() {
   } else {
     carry.classList.remove('show');
   }
+}
+
+// Xoá xong thì hiện "Hoàn tác" trong 8 giây; bấm thì trả việc về đúng ngày và đúng vị trí cũ.
+let undoTimer;
+function showUndo(day, t, index) {
+  const box = document.getElementById('undo');
+  document.getElementById('undoText').textContent = `Đã xoá “${t.text}”.`;
+  document.getElementById('undoBtn').onclick = () => {
+    const arr = tasks(day);
+    if (!arr.some(x => x.id === t.id)) arr.splice(Math.min(index, arr.length), 0, t);
+    save(); render(); hideUndo();
+  };
+  box.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 8000);
+}
+function hideUndo() {
+  document.getElementById('undo').classList.remove('show');
+  document.getElementById('undoText').textContent = '';
 }
 
 // Sửa việc: thay <span> bằng ô nhập. Enter hoặc bấm ra ngoài thì lưu, Esc thì huỷ.
