@@ -27,6 +27,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Dữ liệu lưu trong `localStorage`, khoá `pomodoro-v1`, dạng `{ "YYYY-MM-DD": số phiên tập trung đã xong }`.
 - Thời gian còn lại tính từ mốc kết thúc `endAt`, không trừ dần mỗi giây, vì trình duyệt làm chậm `setInterval` khi tab bị ẩn.
 
+### `instagram/`: xem follower, following, ai đã unfollow, ai không follow lại
+- Một file `index.html` duy nhất, cùng bảng màu với `todo/`. Chạy bằng `open instagram/index.html`. Bản trên web (sau khi push): https://ngqacuongg.github.io/hoc-claude-code/instagram/
+- Đọc file ZIP/JSON mà người dùng tự xuất từ Instagram (Trung tâm tài khoản), không đăng nhập hay quét Instagram. Thẻ CSP trong trang chặn mọi kết nối mạng, nên đừng thêm `fetch`, font hay ảnh từ ngoài.
+- Dữ liệu lưu trong `localStorage`, khoá `instagram-v1`, dạng `{ snapshots: [{ at, followers: {username: giây}, following: {username: giây} }] }`. "Đã unfollow" là phần chênh giữa bản mới nhất và một bản cũ hơn, nên cần ít nhất hai bản.
+- Người biến mất và người mới có cùng thời điểm follow thì coi là đổi username (`compare`).
+- File xuất chứa danh sách người thật: không commit. `.gitignore` đã chặn `*.zip` và `instagram/**/*.json`.
+
 ### `brief/`: trang xem todo-list buổi sáng
 - `brief/index.html` là giao diện; `brief/build.py` gộp mọi `briefs/YYYY-MM-DD.json` rồi nhúng thẳng vào HTML, ghi ra `briefs/index.html`. Nhúng thay vì `fetch` để trang mở được bằng `file://` và trong Browser pane.
 - Thư mục `briefs/` (dữ liệu, có nội dung trò chuyện) nằm trong `.gitignore`, không lên Pages. Bản trên web (https://ngqacuongg.github.io/hoc-claude-code/brief/) chỉ hiện dữ liệu mẫu.

@@ -8,3 +8,5 @@ briefs/
 skill-drafts/
 # Kết quả graphify (knowledge graph của repo, tạo lại được)
 graphify-out/
+# Dữ liệu follower Instagram (riêng tư, không đăng công khai)
+instagram/**/*.json
