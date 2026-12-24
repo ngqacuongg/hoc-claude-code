@@ -213,20 +213,20 @@ function blank() {
 /* Dữ liệu mẫu: một người không có thật, email example.com. */
 function sample() {
   const d = blank();
-  d.profile = { name: "Trần Minh An", affiliation: "Institute of Example Neuroscience", site: "https://example.com", email: "an.tran@example.com", phone: "", highlight: "Tran, M. A." };
-  d.summary = "How gut-derived signals shape behaviour through defined neural circuits; computational models for patient-specific prediction.";
-  d.education = [{ org: "Example University", place: "Ho Chi Minh City, Vietnam", role: "B.S. in Biology; minor in Psychology", dates: "09/2021 – 06/2025", bullets: "Thesis: _Microglial activation after zinc deficiency in mice_.\nSelected coursework: Neuroscience; Physiology; Statistics; Machine Learning." }];
+  d.profile = { name: "Nguyễn Văn A", affiliation: "Example University", site: "https://example.com", email: "nguyenvana@example.com", phone: "", highlight: "Nguyen, V. A." };
+  d.summary = "Coastal water quality and plankton communities: how nutrient run-off changes the food web in estuaries.";
+  d.education = [{ org: "Example University", place: "City, Country", role: "B.Sc. in Environmental Science", dates: "09/2019 – 06/2023", bullets: "Thesis: _Seasonal plankton diversity in an example estuary_." }];
   d.experience = [
-    { org: "Example Hospital, Department of Neurology", place: "Ho Chi Minh City", role: "Research Assistant", dates: "08/2025 – present", bullets: "Coordinate a patient registry of 200 participants: database design, data entry, de-identification.\nPrepare protocol forms and ethics documents with the study physicians." },
-    { org: "Example Institute, Microbiology Lab", place: "Hanoi", role: "Undergraduate Intern", dates: "05/2024 – 08/2024", bullets: "PCR, DNA extraction and antimicrobial susceptibility testing under CLSI standards." },
+    { org: "Example Institute of Marine Science", place: "City, Country", role: "Research Assistant", dates: "07/2023 – present", bullets: "Collect and process monthly water samples at eight field stations.\nMaintain the lab's water-chemistry database and write quarterly reports." },
+    { org: "Example University", place: "City, Country", role: "Teaching Assistant, Introductory Ecology", dates: "09/2022 – 06/2023", bullets: "Ran weekly lab sessions for 40 first-year students." },
   ];
-  d.publications = [{ authors: "Le, B. C., Tran, M. A., & Pham, D. E.", ptitle: "An example study of gut–brain signalling", venue: "_Journal of Examples_, 12(3), 45–56", year: "2025", note: "doi:10.0000/example" }];
-  d.conferences = [{ event: "Example Society Annual Meeting", place: "Da Nang, Vietnam", date: "2025", pres: "Poster: _Zinc and microglia in an example model_. Tran, M. A., Le, B. C." }];
-  d.awards = [{ text: "Best Poster Award, Example Society Annual Meeting (2025)." }];
-  d.skills = [{ label: "Laboratory", skill: "cell culture; PCR; Sanger sequencing; microscopy" }, { label: "Computational", skill: "Python and R; Git and GitHub; REDCap" }, { label: "Languages", skill: "Vietnamese (native); English (fluent)" }];
+  d.publications = [{ authors: "Tran, B., Nguyen, V. A., & Le, C.", ptitle: "An example study of nutrients and plankton", venue: "_Journal of Examples_, 1(1), 1–10", year: "2024", note: "doi:10.0000/example" }];
+  d.conferences = [{ event: "Example Ecology Conference", place: "City, Country", date: "2024", pres: "Poster: _Nutrients and plankton in an example estuary_. Nguyen, V. A., Tran, B." }];
+  d.awards = [{ text: "Best Student Poster, Example Ecology Conference (2024)." }];
+  d.skills = [{ label: "Field and lab", skill: "water sampling; nutrient analysis; microscopy" }, { label: "Computational", skill: "R; QGIS; Git" }, { label: "Languages", skill: "Vietnamese (native); English (fluent)" }];
   d.references = [
-    { rname: "Assoc. Prof. Example One, Ph.D.", rtitle: "Department Chair, Example University", email: "one@example.com" },
-    { rname: "Dr. Example Two, M.D.", rtitle: "Head of Neurology, Example Hospital", email: "two@example.com" },
+    { rname: "Prof. Example One, Ph.D.", rtitle: "Example University", email: "one@example.com" },
+    { rname: "Dr. Example Two, Ph.D.", rtitle: "Example Institute of Marine Science", email: "two@example.com" },
   ];
   return d;
 }
