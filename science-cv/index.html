@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Chặn mọi kết nối mạng: CV bạn điền không bị gửi đi đâu. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Science CV</title>
+<style>
+  :root { --bg: #f3f4f1; --card: #ffffff; --text: #22272b; --muted: #5f676d; --line: #dcdfdb; --accent: #2c4a6b; --soft: #e6ebf0; --danger: #9b3a24; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #18191a; --card: #222426; --text: #eceeee; --muted: #a3aaae; --line: #393c3f; --accent: #9dbbd9; --soft: #2a3138; --danger: #ee9b84; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 28px 20px 56px; }
+  header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 20px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.01em; }
+  .lead { margin: 0; color: var(--muted); max-width: 60ch; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select, .filebtn {
+    font: inherit; font-size: 14px; color: inherit; background: var(--card); border: 1px solid var(--line);
+    border-radius: 4px; padding: 6px 12px; min-height: 36px; cursor: pointer;
+  }
+  button:hover, select:hover, .filebtn:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .small { min-height: 28px; padding: 2px 8px; font-size: 13px; }
+  .danger { color: var(--danger); }
+  .filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #msg:not(:empty) { background: var(--soft); border-radius: 4px; padding: 8px 12px; font-size: 14px; margin: 0 0 16px; }
+
+  .layout { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .layout > * { min-width: 0; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } .preview { position: static; } }
+
+  /* Form: mỗi mục là một khối thu gọn, mở ra mới thấy các ô. */
+  .editor { display: grid; gap: 10px; }
+  .sec { background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+  .sec > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; font-weight: 600; }
+  .sec > summary::-webkit-details-marker { display: none; }
+  .sec > summary::before { content: "▸"; color: var(--muted); font-size: 12px; width: 10px; }
+  .sec[open] > summary::before { content: "▾"; }
+  .sec > summary .grow { flex: 1; }
+  .sec > summary label { font-weight: 400; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .sec.off > summary .name { color: var(--muted); text-decoration: line-through; }
+  .body { padding: 2px 12px 14px; display: grid; gap: 10px; }
+  .field { display: grid; gap: 3px; }
+  .field > span { font-size: 13px; color: var(--muted); }
+  input[type=text], input[type=email], input[type=url], textarea {
+    font: inherit; font-size: 14px; color: inherit; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 4px; padding: 6px 8px; width: 100%;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  fieldset.item { border: 1px solid var(--line); border-radius: 4px; margin: 0; padding: 8px 10px 10px; display: grid; gap: 8px; }
+  fieldset.item legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+  .itembar { display: flex; gap: 6px; justify-content: flex-end; }
+  .hint { font-size: 12px; color: var(--muted); margin: 0; }
+
+  /* Bản xem trước: một tờ A4 trắng, thu nhỏ cho vừa cột. */
+  .preview { position: sticky; top: 16px; }
+  .preview .meta { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .stage { overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: #8a8f93; }
+  .sheet {
+    width: 210mm; min-height: 297mm; background: #fff; color: #111; transform-origin: top left;
+    padding: 15mm 18mm; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  .cvbody { position: relative; }
+  .cvbody .pb { position: absolute; left: -18mm; right: -18mm; border-top: 1px dashed #c44; pointer-events: none; }
+  .cvbody .pb span { position: absolute; right: 2mm; top: -16px; font: 11px sans-serif; color: #c44; }
+
+  /* Chữ của CV: một họ chữ có đủ dấu tiếng Việt, cỡ như bản in. */
+  .cv { font-family: "Times New Roman", Times, "Noto Serif", serif; font-size: 10.5pt; line-height: 1.35; }
+  .cv a { color: inherit; text-decoration: none; }
+  .cv .head { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; margin-bottom: 4mm; }
+  .cv .head .nm { font-size: 17pt; font-weight: 700; line-height: 1.15; }
+  .cv .head .aff { font-weight: 700; }
+  .cv .head .ct { text-align: right; font-size: 10pt; }
+  .cv h2 { font-size: 12.5pt; font-weight: 400; font-variant: small-caps; letter-spacing: .02em; margin: 5mm 0 2mm; padding-bottom: 1mm; border-bottom: .6pt solid #111; break-after: avoid; }
+  .cv .entry { margin-top: 2.6mm; }
+  .cv .entry .r, .cv .entry .r2 { break-after: avoid; break-inside: avoid; }
+  .cv .entry .r { display: flex; justify-content: space-between; gap: 12px; }
+  .cv .entry .r b { font-size: 11pt; }
+  .cv .entry .r2 { font-size: 10pt; font-style: italic; }
+  .cv .entry .r > :last-child, .cv .entry .r2 > :last-child { text-align: right; white-space: nowrap; }
+  .cv ul, .cv ol { margin: 1.2mm 0 0; padding-left: 5mm; }
+  .cv li { margin: .9mm 0; break-inside: avoid; }
+  .cv ol li { padding-left: 1mm; }
+  .cv .p { margin: 0; }
+  .cv .refs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm 5mm; }
+  .cv .refs > div { break-inside: avoid; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  footer a { color: var(--accent); }
+
+  @page { size: A4; margin: 15mm 18mm; }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    header.top, .editor, .preview .meta, #msg, footer { display: none !important; }
+    .layout { display: block; }
+    .preview { position: static; }
+    .stage { border: 0; background: none; overflow: visible; height: auto !important; }
+    .sheet { width: auto; min-height: 0 !important; padding: 0; box-shadow: none; transform: none !important; }
+    .cvbody .pb { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-t="title"></h1>
+      <p class="lead" data-t="lead"></p>
+    </div>
+    <div class="bar">
+      <button type="button" id="lang" aria-label="Language / Ngôn ngữ"></button>
+      <button type="button" id="sample" data-t="sample"></button>
+      <button type="button" id="exportBtn" data-t="export"></button>
+      <label class="filebtn"><span data-t="import"></span><input type="file" id="importFile" accept="application/json,.json"></label>
+      <button type="button" id="clear" class="danger" data-t="clear"></button>
+      <button type="button" id="print" class="primary" data-t="print"></button>
+    </div>
+  </header>
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <div class="layout">
+    <form class="editor" id="editor" autocomplete="off" onsubmit="return false"></form>
+    <section class="preview" aria-labelledby="pvTitle">
+      <div class="meta"><span class="muted" id="pvTitle" data-t="preview"></span><span class="muted" id="pages"></span></div>
+      <div class="stage" id="stage"><div class="sheet" id="sheet"><div class="cv cvbody" id="cv"></div></div></div>
+    </section>
+  </div>
+
+  <footer>
+    <p data-t="privacy"></p>
+    <p data-t="credit"></p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const KEY = "science-cv-v1", LANG_KEY = "science-cv-lang";
+
+/* Chữ giao diện, mỗi mục [tiếng Việt, English]. */
+const T = {
+  title: ["Science CV", "Science CV"],
+  lead: ["Điền CV khoa học vào form, xem trước trang A4, rồi in ra PDF.", "Fill in your science CV, preview the A4 page, then print it to PDF."],
+  sample: ["Dữ liệu mẫu", "Sample data"], export: ["Xuất JSON", "Export JSON"], import: ["Nhập JSON", "Import JSON"],
+  clear: ["Xoá hết", "Clear all"], print: ["In / Lưu PDF", "Print / Save PDF"], preview: ["Xem trước (A4)", "Preview (A4)"],
+  pages: ["khoảng {n} trang", "about {n} page(s)"], show: ["Hiện", "Show"], up: ["Lên", "Up"], down: ["Xuống", "Down"],
+  add: ["Thêm mục", "Add item"], remove: ["Xoá", "Remove"], item: ["Mục {n}", "Item {n}"],
+  headLang: ["Tiêu đề trên CV", "Headings on the CV"],
+  markup: ["Trong ô chữ: *đậm* và _nghiêng_.", "In text boxes: *bold* and _italic_."],
+  bulletsHint: ["Mỗi dòng là một gạch đầu dòng.", "One bullet per line."],
+  privacy: ["Mọi thứ bạn điền chỉ lưu trong trình duyệt này (localStorage). Trang chặn mọi kết nối mạng nên không gửi dữ liệu đi đâu. Dùng Xuất JSON để giữ một bản sao hoặc chuyển sang máy khác.", "Everything you type stays in this browser (localStorage). The page blocks all network access, so nothing is sent anywhere. Use Export JSON to keep a copy or move to another computer."],
+  credit: ["Bố cục dựa theo mẫu <a href=\"https://github.com/tuannguyen8390/sciencecv\">sciencecv</a> của Tuan Nguyen (giấy phép MIT), vốn lấy cảm hứng từ CV của Alexander Amini. Viết lại bằng HTML để ai cũng dùng được mà không cần cài gì.", "Layout based on Tuan Nguyen's <a href=\"https://github.com/tuannguyen8390/sciencecv\">sciencecv</a> template (MIT licence), itself inspired by Alexander Amini's resume. Rewritten in HTML so anyone can use it without installing anything."],
+  saved: ["Đã lưu trong trình duyệt.", "Saved in this browser."],
+  noStore: ["Trình duyệt này chặn lưu trữ: dữ liệu sẽ mất khi đóng trang. Nhớ Xuất JSON.", "This browser blocks storage: your data is lost when you close the page. Remember to Export JSON."],
+  confirmSample: ["Thay dữ liệu hiện tại bằng dữ liệu mẫu?", "Replace your current data with the sample?"],
+  confirmClear: ["Xoá toàn bộ CV đang điền? Nên Xuất JSON trước.", "Clear the whole CV? Export JSON first if you want a copy."],
+  confirmImport: ["Thay dữ liệu hiện tại bằng file này?", "Replace your current data with this file?"],
+  imported: ["Đã nhập file.", "File imported."], badFile: ["File không đúng định dạng của công cụ này.", "This file is not in this tool's format."],
+  printTip: ["Trong hộp thoại in, chọn \"Lưu thành PDF\" và tắt \"Đầu trang và chân trang\".", "In the print dialog, choose \"Save as PDF\" and turn off \"Headers and footers\"."],
+};
+/* Tên mục, ô và tiêu đề in trên CV. */
+const SEC = {
+  profile: { t: ["Thông tin", "Profile"] },
+  summary: { t: ["Tóm tắt / Hướng nghiên cứu", "Summary / Research interests"], h: ["Research Interests", "Hướng nghiên cứu"] },
+  education: { t: ["Học vấn", "Education"], h: ["Education", "Học vấn"] },
+  experience: { t: ["Kinh nghiệm", "Experience"], h: ["Research and Professional Experience", "Kinh nghiệm"] },
+  publications: { t: ["Công bố", "Publications"], h: ["Publications", "Công bố khoa học"] },
+  conferences: { t: ["Hội nghị và poster", "Conferences and posters"], h: ["Conference Presentations", "Báo cáo hội nghị"] },
+  awards: { t: ["Giải thưởng", "Awards"], h: ["Honours and Awards", "Giải thưởng"] },
+  skills: { t: ["Kỹ năng", "Skills"], h: ["Skills", "Kỹ năng"] },
+  references: { t: ["Người giới thiệu", "References"], h: ["References", "Người giới thiệu"] },
+};
+const F = {
+  name: ["Họ tên", "Full name"], affiliation: ["Đơn vị (dòng in đậm dưới tên)", "Affiliation (bold line under the name)"],
+  site: ["Trang web (tên sẽ là link)", "Website (the name links to it)"], email: ["Email", "Email"],
+  phone: ["Điện thoại (để trống nếu CV sẽ công khai)", "Phone (leave empty if the CV will be public)"],
+  highlight: ["Tên bạn trong danh sách tác giả, để in đậm (vd. Nguyen, Q. A.)", "Your name as printed in author lists, shown in bold (e.g. Nguyen, Q. A.)"],
+  summary: ["Đoạn tóm tắt", "Paragraph"],
+  org: ["Nơi (trường, viện, bệnh viện)", "Organisation"], place: ["Địa điểm", "Place"], role: ["Vai trò / bằng cấp", "Role / degree"],
+  dates: ["Thời gian", "Dates"], bullets: ["Chi tiết", "Details"],
+  authors: ["Tác giả", "Authors"], year: ["Năm", "Year"], ptitle: ["Tên bài", "Title"], venue: ["Tạp chí / hội nghị", "Journal / venue"],
+  note: ["Ghi chú (DOI, giải…)", "Note (DOI, award…)"], event: ["Hội nghị", "Conference"], pres: ["Loại và tên poster/báo cáo", "Type and title of the poster/talk"],
+  text: ["Nội dung", "Text"], label: ["Nhóm", "Group"], skill: ["Kỹ năng", "Skills"], rname: ["Họ tên, học vị", "Name and title"],
+  rtitle: ["Chức vụ, nơi công tác", "Position and institution"],
+};
+/* Cấu trúc từng mục: danh sách ô, ô nào là ô nhiều dòng. */
+const LISTS = {
+  education: [["org", "place"], ["role", "dates"], ["bullets"]],
+  experience: [["org", "place"], ["role", "dates"], ["bullets"]],
+  publications: [["authors"], ["ptitle"], ["venue", "year"], ["note"]],
+  conferences: [["event"], ["place", "date"], ["pres"]],
+  awards: [["text"]],
+  skills: [["label"], ["skill"]],
+  references: [["rname"], ["rtitle"], ["email"]],
+};
+const LONG = new Set(["bullets", "pres", "skill", "text", "ptitle", "authors", "rtitle"]);
+F.date = F.dates;
+const ORDER = ["summary", "education", "experience", "publications", "conferences", "awards", "skills", "references"];
+
+function blank() {
+  const d = { headLang: 0, order: ORDER.slice(), show: {}, profile: { name: "", affiliation: "", site: "", email: "", phone: "", highlight: "" }, summary: "" };
+  for (const k of ORDER) d.show[k] = true;
+  for (const k of Object.keys(LISTS)) d[k] = [];
+  return d;
+}
+/* Dữ liệu mẫu: một người không có thật, email example.com. */
+function sample() {
+  const d = blank();
+  d.profile = { name: "Trần Minh An", affiliation: "Institute of Example Neuroscience", site: "https://example.com", email: "an.tran@example.com", phone: "", highlight: "Tran, M. A." };
+  d.summary = "How gut-derived signals shape behaviour through defined neural circuits; computational models for patient-specific prediction.";
+  d.education = [{ org: "Example University", place: "Ho Chi Minh City, Vietnam", role: "B.S. in Biology; minor in Psychology", dates: "09/2021 – 06/2025", bullets: "Thesis: _Microglial activation after zinc deficiency in mice_.\nSelected coursework: Neuroscience; Physiology; Statistics; Machine Learning." }];
+  d.experience = [
+    { org: "Example Hospital, Department of Neurology", place: "Ho Chi Minh City", role: "Research Assistant", dates: "08/2025 – present", bullets: "Coordinate a patient registry of 200 participants: database design, data entry, de-identification.\nPrepare protocol forms and ethics documents with the study physicians." },
+    { org: "Example Institute, Microbiology Lab", place: "Hanoi", role: "Undergraduate Intern", dates: "05/2024 – 08/2024", bullets: "PCR, DNA extraction and antimicrobial susceptibility testing under CLSI standards." },
+  ];
+  d.publications = [{ authors: "Le, B. C., Tran, M. A., & Pham, D. E.", ptitle: "An example study of gut–brain signalling", venue: "_Journal of Examples_, 12(3), 45–56", year: "2025", note: "doi:10.0000/example" }];
+  d.conferences = [{ event: "Example Society Annual Meeting", place: "Da Nang, Vietnam", date: "2025", pres: "Poster: _Zinc and microglia in an example model_. Tran, M. A., Le, B. C." }];
+  d.awards = [{ text: "Best Poster Award, Example Society Annual Meeting (2025)." }];
+  d.skills = [{ label: "Laboratory", skill: "cell culture; PCR; Sanger sequencing; microscopy" }, { label: "Computational", skill: "Python and R; Git and GitHub; REDCap" }, { label: "Languages", skill: "Vietnamese (native); English (fluent)" }];
+  d.references = [
+    { rname: "Assoc. Prof. Example One, Ph.D.", rtitle: "Department Chair, Example University", email: "one@example.com" },
+    { rname: "Dr. Example Two, M.D.", rtitle: "Head of Neurology, Example Hospital", email: "two@example.com" },
+  ];
+  return d;
+}
+
+/* ---------- Lưu trữ ---------- */
+let store = true;
+function load() {
+  try { const s = localStorage.getItem(KEY); if (s) return fix(JSON.parse(s)); } catch (e) { store = false; }
+  return null;
+}
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { store = false; say(t("noStore")); } }, 300);
+}
+/* Gộp dữ liệu nhập vào khuôn chuẩn, bỏ những gì không phải chữ. */
+function fix(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) throw new Error("bad");
+  const d = blank();
+  const str = (v) => (typeof v === "string" ? v : "");
+  if (x.profile && typeof x.profile === "object") for (const k of Object.keys(d.profile)) d.profile[k] = str(x.profile[k]);
+  d.summary = str(x.summary);
+  d.headLang = x.headLang === 1 ? 1 : 0;
+  if (Array.isArray(x.order)) { const o = x.order.filter((k) => ORDER.includes(k)); d.order = [...new Set([...o, ...ORDER])]; }
+  if (x.show && typeof x.show === "object") for (const k of ORDER) d.show[k] = x.show[k] !== false;
+  for (const k of Object.keys(LISTS)) {
+    if (!Array.isArray(x[k])) continue;
+    const keys = LISTS[k].flat();
+    d[k] = x[k].filter((it) => it && typeof it === "object").map((it) => Object.fromEntries(keys.map((f) => [f, str(it[f])])));
+  }
+  return d;
+}
+
+/* ---------- Ngôn ngữ ---------- */
+let L = 0;
+try { L = localStorage.getItem(LANG_KEY) === "en" ? 1 : 0; } catch (e) {}
+const t = (k, n) => T[k][L].replace("{n}", n);
+function applyLang() {
+  document.documentElement.lang = L ? "en" : "vi";
+  for (const el of document.querySelectorAll("[data-t]")) {
+    const k = el.dataset.t;
+    if (k === "privacy" || k === "credit") el.innerHTML = T[k][L]; else el.textContent = T[k][L];
+  }
+  document.getElementById("lang").textContent = L ? "Tiếng Việt" : "English";
+}
+
+/* ---------- Chữ có định dạng: *đậm*, _nghiêng_; luôn thoát HTML trước ---------- */
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function md(s) {
+  return esc(s || "")
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+    .replace(/(^|[\s(\[“"'/—–-])_([^_\n]+?)_(?=$|[\s.,;:!?)\]”"'/—–-])/g, "$1<i>$2</i>");
+}
+function hl(html) {
+  const n = D.profile.highlight.trim();
+  if (!n) return html;
+  const re = new RegExp(esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+  return html.replace(re, (m) => `<b>${m}</b>`);
+}
+const lines = (s) => (s || "").split("\n").map((x) => x.trim()).filter(Boolean);
+const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : "");
+
+/* ---------- Vẽ CV ---------- */
+function renderCV() {
+  const p = D.profile, out = [];
+  const url = safeUrl(p.site.trim());
+  const name = esc(p.name || (L ? "Your name" : "Tên của bạn"));
+  const ct = [];
+  if (p.email.trim()) ct.push(`<a href="mailto:${esc(p.email.trim())}">${esc(p.email.trim())}</a>`);
+  if (p.phone.trim()) ct.push(esc(p.phone.trim()));
+  if (url) ct.push(`<a href="${esc(url)}">${esc(url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>`);
+  out.push(`<div class="head"><div class="nm">${url ? `<a href="${esc(url)}">${name}</a>` : name}</div><div class="ct">${ct.join("<br>")}</div>${p.affiliation.trim() ? `<div class="aff">${md(p.affiliation)}</div>` : ""}</div>`);
+  const H = (k) => `<h2>${esc(SEC[k].h[D.headLang])}</h2>`;
+  const filled = (it) => Object.values(it).some((v) => v.trim());
+  for (const k of D.order) {
+    if (!D.show[k]) continue;
+    if (k === "summary") { if (D.summary.trim()) out.push(H(k) + `<p class="p">${md(D.summary)}</p>`); continue; }
+    const items = D[k].filter(filled);
+    if (!items.length) continue;
+    let b = "";
+    if (k === "education" || k === "experience") {
+      b = items.map((e) => `<div class="entry"><div class="r"><b>${md(e.org)}</b><span>${md(e.place)}</span></div><div class="r r2"><span>${md(e.role)}</span><span>${md(e.dates)}</span></div>${lines(e.bullets).length ? `<ul>${lines(e.bullets).map((x) => `<li>${md(x)}</li>`).join("")}</ul>` : ""}</div>`).join("");
+    } else if (k === "publications") {
+      b = `<ol>${items.map((e) => `<li>${hl(md(e.authors))}${e.year.trim() ? ` (${md(e.year)})` : ""}. ${md(e.ptitle)}${e.venue.trim() ? `. ${md(e.venue)}` : ""}.${e.note.trim() ? ` ${md(e.note)}` : ""}</li>`).join("")}</ol>`;
+    } else if (k === "conferences") {
+      b = `<ul>${items.map((e) => `<li><b>${md(e.event)}</b>${[e.place, e.date].filter((x) => x.trim()).map((x) => `, ${md(x)}`).join("")}${e.pres.trim() ? `. ${hl(md(e.pres))}` : ""}</li>`).join("")}</ul>`;
+    } else if (k === "awards") {
+      b = `<ul>${items.map((e) => `<li>${md(e.text)}</li>`).join("")}</ul>`;
+    } else if (k === "skills") {
+      b = `<ul>${items.map((e) => `<li><b>${md(e.label)}</b>${e.label.trim() ? ": " : ""}${md(e.skill)}</li>`).join("")}</ul>`;
+    } else if (k === "references") {
+      b = `<div class="refs">${items.map((e) => `<div><b>${md(e.rname)}</b><br>${md(e.rtitle)}${e.email.trim() ? `<br>${esc(e.email.trim())}` : ""}</div>`).join("")}</div>`;
+    }
+    out.push(H(k) + b);
+  }
+  const cv = document.getElementById("cv");
+  cv.innerHTML = out.join("");
+  fit();
+}
+
+/* Thu tờ A4 cho vừa cột, vạch chỗ ngắt trang để biết CV dài mấy trang. */
+const MM = 96 / 25.4;
+function fit() {
+  const stage = document.getElementById("stage"), sheet = document.getElementById("sheet"), cv = document.getElementById("cv");
+  for (const el of cv.querySelectorAll(".pb")) el.remove();
+  const pageH = (297 - 30) * MM, h = cv.scrollHeight;
+  const n = Math.max(1, Math.ceil((h - 1) / pageH));
+  for (let i = 1; i < n; i++) {
+    const m = document.createElement("div");
+    m.className = "pb"; m.style.top = i * pageH + "px";
+    m.innerHTML = `<span>${L ? "page" : "trang"} ${i + 1}</span>`;
+    cv.appendChild(m);
+  }
+  sheet.style.minHeight = (n * 297 - (n - 1) * 30) + "mm";
+  const s = Math.min(1, stage.clientWidth / sheet.offsetWidth);
+  sheet.style.transform = `scale(${s})`;
+  stage.style.height = sheet.offsetHeight * s + "px";
+  document.getElementById("pages").textContent = t("pages", n);
+}
+
+/* ---------- Form ---------- */
+function field(path, key, value, long) {
+  const id = "f-" + path.replace(/\./g, "-");
+  const lab = (F[key] || [key, key])[L];
+  const ctl = long
+    ? `<textarea id="${id}" data-path="${path}" rows="${key === "bullets" ? 4 : 2}">${esc(value)}</textarea>`
+    : `<input type="${key === "email" ? "email" : key === "site" ? "url" : "text"}" id="${id}" data-path="${path}" value="${esc(value)}">`;
+  return `<label class="field" for="${id}"><span>${esc(lab)}</span>${ctl}</label>`;
+}
+function renderEditor() {
+  const f = [];
+  const p = D.profile;
+  f.push(`<details class="sec" open><summary><span class="grow">${esc(SEC.profile.t[L])}</span></summary><div class="body">
+    ${field("profile.name", "name", p.name)}${field("profile.affiliation", "affiliation", p.affiliation)}
+    <div class="two">${field("profile.email", "email", p.email)}${field("profile.site", "site", p.site)}</div>
+    ${field("profile.phone", "phone", p.phone)}${field("profile.highlight", "highlight", p.highlight)}
+    <label class="field"><span>${esc(t("headLang"))}</span><select data-path="headLang"><option value="0"${D.headLang ? "" : " selected"}>English</option><option value="1"${D.headLang ? " selected" : ""}>Tiếng Việt</option></select></label>
+    <p class="hint">${esc(t("markup"))}</p></div></details>`);
+  D.order.forEach((k, i) => {
+    const head = `<summary><span class="grow name">${esc(SEC[k].t[L])}</span>
+      <label onclick="event.stopPropagation()"><input type="checkbox" data-show="${k}"${D.show[k] ? " checked" : ""}> ${esc(t("show"))}</label>
+      <button type="button" class="small" data-move="${k}:-1"${i ? "" : " disabled"}>${esc(t("up"))}</button>
+      <button type="button" class="small" data-move="${k}:1"${i < D.order.length - 1 ? "" : " disabled"}>${esc(t("down"))}</button></summary>`;
+    let body;
+    if (k === "summary") body = field("summary", "summary", D.summary, true);
+    else {
+      body = D[k].map((it, j) => `<fieldset class="item"><legend>${esc(t("item", j + 1))}</legend>
+        ${LISTS[k].map((row) => (row.length > 1 ? `<div class="two">${row.map((key) => field(`${k}.${j}.${key}`, key, it[key], LONG.has(key))).join("")}</div>` : field(`${k}.${j}.${row[0]}`, row[0], it[row[0]], LONG.has(row[0])))).join("")}
+        ${LISTS[k].flat().includes("bullets") ? `<p class="hint">${esc(t("bulletsHint"))}</p>` : ""}
+        <div class="itembar"><button type="button" class="small" data-imove="${k}:${j}:-1"${j ? "" : " disabled"}>${esc(t("up"))}</button><button type="button" class="small" data-imove="${k}:${j}:1"${j < D[k].length - 1 ? "" : " disabled"}>${esc(t("down"))}</button><button type="button" class="small danger" data-del="${k}:${j}">${esc(t("remove"))}</button></div></fieldset>`).join("")
+        + `<div><button type="button" class="small" data-add="${k}">+ ${esc(t("add"))}</button></div>`;
+    }
+    f.push(`<details class="sec${D.show[k] ? "" : " off"}" data-sec="${k}"${openSecs.has(k) ? " open" : ""}>${head}<div class="body">${body}</div></details>`);
+  });
+  document.getElementById("editor").innerHTML = f.join("");
+}
+const openSecs = new Set();
+function rebuild(focusSel) {
+  for (const d of document.querySelectorAll("details[data-sec]")) d.open ? openSecs.add(d.dataset.sec) : openSecs.delete(d.dataset.sec);
+  renderEditor(); renderCV(); save();
+  if (focusSel) document.querySelector(focusSel)?.focus();
+}
+
+const ed = document.getElementById("editor");
+ed.addEventListener("input", (e) => {
+  const path = e.target.dataset.path;
+  if (!path) return;
+  const parts = path.split(".");
+  if (parts[0] === "headLang") D.headLang = +e.target.value;
+  else if (parts.length === 1) D[parts[0]] = e.target.value;
+  else if (parts[0] === "profile") D.profile[parts[1]] = e.target.value;
+  else D[parts[0]][+parts[1]][parts[2]] = e.target.value;
+  renderCV(); save();
+});
+ed.addEventListener("change", (e) => {
+  const k = e.target.dataset.show;
+  if (!k) return;
+  D.show[k] = e.target.checked;
+  e.target.closest("details").classList.toggle("off", !e.target.checked);
+  renderCV(); save();
+});
+ed.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.move) {
+    e.preventDefault();
+    const [k, dir] = b.dataset.move.split(":"), i = D.order.indexOf(k), j = i + +dir;
+    [D.order[i], D.order[j]] = [D.order[j], D.order[i]];
+    rebuild(`[data-move="${k}:${dir}"]:not([disabled])`);
+  } else if (b.dataset.add) {
+    const k = b.dataset.add;
+    D[k].push(Object.fromEntries(LISTS[k].flat().map((f) => [f, ""])));
+    openSecs.add(k);
+    rebuild(`#f-${k}-${D[k].length - 1}-${LISTS[k][0][0]}`);
+  } else if (b.dataset.del) {
+    const [k, j] = b.dataset.del.split(":");
+    D[k].splice(+j, 1);
+    rebuild(`[data-add="${k}"]`);
+  } else if (b.dataset.imove) {
+    const [k, j, dir] = b.dataset.imove.split(":"), a = +j, c = a + +dir;
+    [D[k][a], D[k][c]] = [D[k][c], D[k][a]];
+    rebuild(`[data-imove="${k}:${c}:${dir}"]:not([disabled])`);
+  }
+});
+
+/* ---------- Nút trên cùng ---------- */
+function say(s) { document.getElementById("msg").textContent = s; }
+const isEmpty = () => JSON.stringify(D) === JSON.stringify(blank());
+document.getElementById("lang").onclick = () => {
+  L = 1 - L;
+  try { localStorage.setItem(LANG_KEY, L ? "en" : "vi"); } catch (e) {}
+  applyLang(); rebuild(); say("");
+};
+document.getElementById("sample").onclick = () => {
+  if (!isEmpty() && !confirm(t("confirmSample"))) return;
+  D = sample(); openSecs.clear(); rebuild(); say("");
+};
+document.getElementById("clear").onclick = () => {
+  if (!confirm(t("confirmClear"))) return;
+  D = blank(); openSecs.clear(); rebuild(); say("");
+};
+document.getElementById("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(D, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  const nm = (D.profile.name || "cv").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+  a.href = URL.createObjectURL(blob); a.download = `science-cv-${nm || "cv"}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+document.getElementById("importFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const d = fix(JSON.parse(await file.text()));
+    if (!isEmpty() && !confirm(t("confirmImport"))) return;
+    D = d; openSecs.clear(); rebuild(); say(t("imported"));
+  } catch (err) { say(t("badFile")); }
+};
+document.getElementById("print").onclick = () => { say(t("printTip")); setTimeout(() => window.print(), 50); };
+window.addEventListener("resize", fit);
+window.addEventListener("beforeprint", () => { document.getElementById("sheet").style.transform = "none"; });
+window.addEventListener("afterprint", fit);
+
+/* ---------- Bắt đầu ---------- */
+let D;
+try { D = load(); } catch (e) { D = null; }
+if (!D) { D = blank(); openSecs.add("summary"); }
+applyLang(); renderEditor(); renderCV();
+if (!store) say(t("noStore"));
+</script>
+</body>
+</html>

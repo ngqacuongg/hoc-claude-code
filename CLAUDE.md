@@ -37,6 +37,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Người biến mất và người mới có cùng thời điểm follow thì coi là đổi username (`compare`).
 - File xuất chứa danh sách người thật: không commit. `.gitignore` đã chặn `*.zip` và `instagram/**/*.json`.
 
+### `science-cv/`: công cụ làm CV khoa học, in ra PDF
+- Một file `index.html` duy nhất. Chạy bằng `open science-cv/index.html`. Bản trên web: https://ngqacuongg.github.io/hoc-claude-code/science-cv/ (được liệt kê trong chương Lập trình của portfolio, `ME.build`).
+- Bố cục dựa theo mẫu Typst `sciencecv` của Tuan Nguyen (https://github.com/tuannguyen8390/sciencecv, MIT), viết lại bằng HTML/CSS để người xem portfolio dùng được mà không cài gì. Giữ dòng ghi công ở chân trang.
+- Form bên trái (mỗi mục một `details`, bật/tắt và đổi thứ tự được), trang A4 xem trước bên phải, `fit()` thu nhỏ tờ giấy và vạch chỗ ngắt trang (ước lượng, vùng chữ 267 mm mỗi trang). In bằng `window.print()`, `@media print` chỉ giữ phần CV.
+- Dữ liệu lưu trong `localStorage`, khoá `science-cv-v1`; ngôn ngữ giao diện ở `science-cv-lang`. Xuất/Nhập JSON cùng định dạng; `fix()` gộp file nhập vào khuôn chuẩn và bỏ mọi thứ không phải chữ. Thẻ CSP chặn mọi kết nối mạng, nên đừng thêm `fetch`, font hay ảnh từ ngoài.
+- Ô chữ hỗ trợ `*đậm*` và `_nghiêng_` (hàm `md`, luôn thoát HTML trước). Dữ liệu mẫu là người không có thật, email `example.com`: đừng đưa CV thật của người dùng vào file này vì repo công khai.
+- CV thật của người dùng làm bằng bản Typst ở `~/Downloads/sciencecv` (ngoài repo), file chốt là `~/Downloads/Science CV_NQACuong.pdf`.
+
 ### `brief/`: trang xem todo-list buổi sáng
 - `brief/index.html` là giao diện; `brief/build.py` gộp mọi `briefs/YYYY-MM-DD.json` rồi nhúng thẳng vào HTML, ghi ra `briefs/index.html`. Nhúng thay vì `fetch` để trang mở được bằng `file://` và trong Browser pane.
 - Thư mục `briefs/` (dữ liệu, có nội dung trò chuyện) nằm trong `.gitignore`, không lên Pages. Bản trên web (https://ngqacuongg.github.io/hoc-claude-code/brief/) chỉ hiện dữ liệu mẫu.
