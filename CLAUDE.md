@@ -62,6 +62,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Ở repo này, `portfolio/` chỉ còn các trang chuyển hướng (trang chính, `cv/`, hai bài trong `lessons/`) để link cũ không bị hỏng. Không sửa portfolio ở đây nữa.
 - Chương "Học code" của portfolio vẫn trỏ về các dự án todo, pomodoro, brief của repo này và lấy commit mới nhất của repo này qua GitHub API.
 
+## Bảo mật
+
+- Các trang `todo/`, `pomodoro/`, `brief/`, `instagram/` có thẻ `Content-Security-Policy` chặn mọi kết nối mạng (`default-src 'none'`). Thêm font, ảnh hay `fetch` từ ngoài thì phải sửa CSP của trang đó.
+- Nhánh `main` có ruleset `protect-main` (cấm xoá nhánh, cấm force push). Wiki và Projects đã tắt; Actions chỉ cho action của GitHub, token workflow chỉ đọc.
+
 ## Cách làm việc với người dùng
 
 - Trả lời bằng **tiếng Việt**. Code, tên file và commit message có thể dùng tiếng Anh.
