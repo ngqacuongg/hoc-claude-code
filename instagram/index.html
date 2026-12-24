@@ -54,6 +54,10 @@
   .views button[aria-pressed=true] { background: var(--soft); font-weight: 600; }
   .views button[aria-pressed=true] b { color: var(--accent); font-weight: 600; }
 
+  .views details { margin: 8px 0 0; }
+  .views summary { padding: 8px 10px; }
+  #note.warn { background: var(--soft); color: var(--text); border-radius: 4px; padding: 10px 14px; }
+
   .compare { margin: 0 0 8px; }
   input[type=search] {
     width: 100%; font: inherit; color: inherit; background: var(--card);
@@ -86,7 +90,7 @@
   <div class="drop" id="drop">
     <button class="primary" id="pick">Chọn file Instagram</button>
     <input type="file" id="file" accept=".zip,.json" multiple hidden aria-label="File dữ liệu Instagram">
-    <p class="muted">hoặc kéo thả file ZIP vào đây</p>
+    <p class="muted">hoặc kéo thả file ZIP hay cả thư mục vào đây</p>
   </div>
   </header>
   <div id="msg" role="status"></div>
@@ -97,15 +101,17 @@
       <li>Trong Instagram, mở <b>Cài đặt → Trung tâm tài khoản → Thông tin và quyền của bạn → Xuất thông tin của bạn</b> (Export your information).</li>
       <li>Tạo bản xuất, chọn <b>Xuất về thiết bị</b>.</li>
       <li>Phần thông tin: chỉ giữ <b>Người theo dõi và đang theo dõi</b> (Followers and following).</li>
-      <li>Khoảng ngày: <b>Từ trước đến nay</b> (All time). Nếu để mặc định, danh sách có thể bị thiếu.</li>
+      <li>Khoảng ngày: <b>Từ trước đến nay</b> (All time). Nếu để mặc định, Instagram chỉ xuất follower trong một năm gần nhất.</li>
       <li>Định dạng: <b>JSON</b>, không phải HTML.</li>
       <li>Khi Instagram báo xong, tải file ZIP về rồi chọn ở trên.</li>
     </ol>
-    <p class="muted">Nếu máy tự giải nén ZIP, vào thư mục <code>connections/followers_and_following</code> rồi chọn cùng lúc <code>following.json</code> và mọi file <code>followers_….json</code>.</p>
+    <p class="muted">Nếu máy đã tự giải nén ZIP, hãy kéo cả thư mục vào ô trên. Hoặc mở <code>connections/followers_and_following</code> và chọn mọi file trong đó.</p>
   </details>
 
   <section id="result" hidden>
-    <div class="views" id="views" role="group" aria-label="Chọn danh sách"></div>
+    <div class="views" id="views" role="group" aria-label="Chọn danh sách">
+      <details id="others" open><summary>Danh sách khác</summary></details>
+    </div>
     <div>
     <h2 id="title"></h2>
     <div class="compare muted" id="compare">
@@ -113,7 +119,7 @@
     </div>
     <div class="muted" id="note"></div>
     <details id="renamed" hidden><summary></summary><ul></ul></details>
-    <input type="search" id="search" placeholder="Tìm username…" aria-label="Tìm username" autocapitalize="none" spellcheck="false">
+    <input type="search" id="search" placeholder="Tìm username hoặc tên…" aria-label="Tìm username hoặc tên" autocapitalize="none" spellcheck="false">
     <ul id="list"></ul>
     <button id="more" hidden>Xem thêm</button>
     </div>
@@ -134,7 +140,9 @@ const KEY = 'instagram-v1';
 const PAGE = 200;
 const $ = id => document.getElementById(id);
 
-// Mỗi "bản" (snapshot): { at: ms, followers: {username: giây}, following: {username: giây} }, xếp cũ → mới.
+// Mỗi "bản" (snapshot): { at: ms, followers: {username: giây}, following: {username: giây}, extra, names }, xếp cũ → mới.
+// extra (có thể thiếu): { pending, requested, unfollowed, restricted, hidden }, mỗi cái là {username: giây}.
+// names (có thể thiếu): {username: họ tên}.
 let snaps = [];
 let canSave = true;
 try { snaps = (JSON.parse(localStorage.getItem(KEY)) || {}).snapshots || []; } catch { canSave = false; }
@@ -172,23 +180,45 @@ async function readZip(file, wanted) {
   return out;
 }
 
+// Các file phụ trong cùng thư mục, có cũng được, không có cũng được.
+const EXTRA_FILES = {
+  pending_follow_requests: 'pending', recent_follow_requests: 'requested',
+  recently_unfollowed_profiles: 'unfollowed', restricted_profiles: 'restricted', hide_story_from: 'hidden',
+};
+const EXTRA_FILE = new RegExp(`(?:^|/)(${Object.keys(EXTRA_FILES).join('|')})(?: ?\\(\\d+\\))?\\.json$`, 'i');
+const wanted = name => LIST_FILE.test(name) || EXTRA_FILE.test(name);
 const LIST_FILE = /(?:^|\/)(followers|following)(?:_(\d+))?(?: ?\(\d+\))?\.(json|html)$/i;
 
-// Instagram đổi cấu trúc vài lần: username có thể nằm ở value, ở title, hoặc chỉ còn trong link.
+// Instagram ghi chữ có dấu sai mã: mỗi byte UTF-8 thành một ký tự riêng. Ghép lại thành chữ đúng.
+function fixText(s) {
+  s = String(s ?? '');
+  if (/[^\x00-\xff]/.test(s)) return s;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(s, c => c.charCodeAt(0))).normalize('NFC'); }
+  catch { return s; }
+}
+
+// Instagram có vài cấu trúc: username nằm ở value, ở title, chỉ còn trong link, hoặc trong label_values.
 function readPeople(json, name) {
-  const rows = Array.isArray(json) ? json : Object.values(json || {}).find(Array.isArray);
+  // File chỉ có một người thì Instagram bỏ luôn dấu [ ] bao ngoài.
+  const rows = Array.isArray(json) ? json : json?.label_values ? [json] : Object.values(json || {}).find(Array.isArray);
   if (!rows) throw new Error(`Không đọc được ${name}. Có thể Instagram đã đổi định dạng file.`);
-  const people = {};
+  const people = {}, names = {};
   let bad = 0;
   for (const row of rows) {
     const d = row?.string_list_data?.[0] || {};
+    // Nhãn đổi theo ngôn ngữ tài khoản, nên không khớp thì dựa vào thứ tự: …, họ tên, username.
+    const cells = (Array.isArray(row?.label_values) ? row.label_values : []).map(c => [fixText(c?.label), fixText(c?.value)]);
+    const cell = (re, i) => (cells.find(c => re.test(c[0])) || cells.at(i) || [])[1];
     const fromLink = String(d.href || '').split(/[?#]/)[0].split('/').filter(Boolean).pop();
-    const user = [d.value, row?.title, fromLink].find(s => typeof s === 'string' && /^[\w.]+$/.test(s));
-    if (user) people[user.toLowerCase()] = Number(d.timestamp) || 0;
-    else bad++;
+    const user = [cell(/^(username|tên người dùng)$/i, -1), d.value, row?.title, fromLink].find(s => typeof s === 'string' && /^[\w.]+$/.test(s));
+    if (!user) { bad++; continue; }
+    const key = user.toLowerCase();
+    people[key] = Number(d.timestamp ?? row.timestamp) || 0;
+    const full = cells.length > 1 && cell(/^(name|full name|họ và tên)$/i, -2);
+    if (full) names[key] = full;
   }
   if (bad && !size(people)) throw new Error(`Không tìm thấy username nào trong ${name}. Có thể Instagram đã đổi định dạng file.`);
-  return { people, bad };
+  return { people, names, bad };
 }
 
 const validSnap = s => s && Number.isFinite(s.at) && [s.followers, s.following].every(o => o && typeof o === 'object' && !Array.isArray(o));
@@ -196,28 +226,42 @@ const sameSet = (a, b) => size(a) === size(b) && Object.keys(a).every(k => has(b
 const sameSnap = (a, b) => sameSet(a.followers, b.followers) && sameSet(a.following, b.following);
 
 async function load(files) {
-  const lists = [], backups = [];
+  const lists = [], backups = [], unknown = [];
   let at = 0;
   for (const file of files) {
-    if (/\.zip$/i.test(file.name)) lists.push(...await readZip(file, n => LIST_FILE.test(n)));
-    else if (LIST_FILE.test(file.name)) lists.push({ name: file.name, text: await file.text() });
+    if (/\.zip$/i.test(file.name)) lists.push(...await readZip(file, wanted));
+    else if (wanted(file.name)) lists.push({ name: file.name, text: await file.text() });
     else {
       let j = null;
       try { j = JSON.parse(await file.text()); } catch {}
       if (Array.isArray(j?.snapshots) && j.snapshots.every(validSnap)) { backups.push(...j.snapshots); continue; }
-      throw new Error(`${file.name} không phải file theo dõi của Instagram.`);
+      unknown.push(file.name);
+      continue;
     }
     at = Math.max(at, file.lastModified);
   }
 
+  if (!lists.length && !backups.length && unknown.length)
+    throw new Error(`${unknown[0]} không phải file theo dõi của Instagram.`);
   if (backups.length && !lists.length) {
     const fresh = backups.filter(b => !snaps.some(s => s.at === b.at));
     return commit([...snaps, ...fresh], `Đã khôi phục ${fresh.length} bản.`);
   }
 
-  const followers = {}, following = {}, parts = new Set();
+  const followers = {}, following = {}, extra = {}, names = {}, warn = [], parts = new Set();
   let bad = 0, html = false;
   for (const { name, text } of lists) {
+    const ex = name.match(EXTRA_FILE);
+    if (ex) {
+      // File phụ hỏng thì chỉ báo, không chặn phần so sánh chính.
+      try {
+        const r = readPeople(JSON.parse(text), name);
+        extra[EXTRA_FILES[ex[1].toLowerCase()]] = r.people;
+        Object.assign(names, r.names);
+        bad += r.bad;
+      } catch { warn.push(`Không đọc được ${name.split('/').pop()} nên bỏ qua file này.`); }
+      continue;
+    }
     const [, kind, part, ext] = name.match(LIST_FILE);
     if (ext.toLowerCase() === 'html') { html = true; continue; }
     let json;
@@ -239,10 +283,12 @@ async function load(files) {
   if (Math.max(...parts) !== parts.size) throw new Error('Thiếu một vài file followers_….json. Hãy chọn đủ tất cả.');
 
   if (at < Date.UTC(2010, 9, 6)) at = Date.now(); // trước khi có Instagram: ngày của file không đáng tin
-  const snap = { at, followers, following };
-  if (snaps.some(s => sameSnap(s, snap))) return say('Danh sách này giống hệt một bản đã lưu, không có gì thay đổi.');
+  const snap = { at, followers, following, extra, names };
+  const same = snaps.find(s => sameSnap(s, snap));
+  if (same && size(extra) && JSON.stringify(same.extra) !== JSON.stringify(extra))
+    return commit(snaps.map(s => s === same ? { ...s, extra, names } : s), [`Đã bổ sung danh sách khác vào bản ngày ${day(same.at)}.`, ...warn].join('\n'));
+  if (same) return say('Danh sách này giống hệt một bản đã lưu, không có gì thay đổi.');
 
-  const warn = [];
   if (bad) warn.push(`Có ${bad} dòng không đọc được username nên bị bỏ qua.`);
   const times = [...Object.values(followers), ...Object.values(following)].filter(Boolean);
   if (times.length && at - times.reduce((a, b) => Math.min(a, b)) * 1000 < 370 * 864e5)
@@ -272,9 +318,19 @@ function say(text, error = false) {
 
 /* ---------- So sánh ---------- */
 
+const oldest = o => Object.values(o).reduce((a, b) => b && b < a ? b : a, Infinity);
+// Xuất với khoảng ngày mặc định thì file follower chỉ có một năm gần nhất, còn file following vẫn đủ.
+// Trả về thời điểm (giây) mà danh sách follower bắt đầu đáng tin; 0 nếu có vẻ đầy đủ.
+function since(s) {
+  const f = oldest(s.followers);
+  return Number.isFinite(f) && s.at / 1000 - f < 370 * 86400 && oldest(s.following) < f - 30 * 86400 ? f : 0;
+}
+
 function compare(base, now) {
-  const lost = Object.keys(base.followers).filter(u => !has(now.followers, u));
-  const gained = Object.keys(now.followers).filter(u => !has(base.followers, u));
+  // Bỏ những người mà bản kia không thể có vì nằm ngoài khoảng ngày của nó.
+  const nowFrom = since(now), baseFrom = since(base);
+  const lost = Object.keys(base.followers).filter(u => !has(now.followers, u) && base.followers[u] >= nowFrom);
+  const gained = Object.keys(now.followers).filter(u => !has(base.followers, u) && now.followers[u] >= baseFrom);
   // Đổi username thì thời điểm follow vẫn giữ nguyên: ghép cặp theo thời điểm, chỉ khi không trùng với ai khác.
   const byTime = (users, src) => {
     const m = new Map();
@@ -292,10 +348,23 @@ const TITLES = {
   lost: n => `${n} người đã unfollow bạn`, notBack: n => `${n} người không follow lại bạn`,
   fans: n => `${n} người bạn chưa follow lại`, gained: n => `${n} follower mới`,
   followers: n => `${n} follower`, following: n => `Bạn đang follow ${n} người`,
+  unfollowed: n => `Bạn đã unfollow ${n} người`, pending: n => `${n} yêu cầu đang chờ chấp nhận`,
+  requested: n => `Bạn đã gửi ${n} yêu cầu follow`, failed: n => `${n} yêu cầu không thành`, restricted: n => `Bạn đang hạn chế ${n} người`,
+  hidden: n => `Bạn ẩn story với ${n} người`,
 };
 const VIEWS = {
   lost: 'Đã unfollow bạn', notBack: 'Không follow lại bạn', fans: 'Bạn chưa follow lại',
   gained: 'Follower mới', followers: 'Follower', following: 'Đang follow',
+};
+const OTHERS = {
+  unfollowed: 'Bạn đã unfollow', requested: 'Yêu cầu đã gửi', pending: 'Yêu cầu đang chờ', failed: 'Yêu cầu không thành',
+  restricted: 'Đang hạn chế', hidden: 'Ẩn story',
+};
+// Chữ đứng trước ngày ở cột bên phải.
+const WHEN = {
+  followers: 'follow bạn từ', gained: 'follow bạn từ', fans: 'follow bạn từ', lost: 'follow bạn từ',
+  following: 'bạn follow từ', notBack: 'bạn follow từ', unfollowed: 'unfollow ngày',
+  requested: 'gửi ngày', pending: 'gửi ngày', failed: 'gửi ngày', restricted: 'từ', hidden: 'từ',
 };
 let view = 'notBack', baseAt = null, limit = PAGE;
 
@@ -311,28 +380,48 @@ function render() {
   const older = snaps.slice(0, -1);
   const base = older.find(s => s.at === baseAt) || older[older.length - 1];
   const diff = base && compare(base, now);
-  const { followers, following } = now;
+  const { followers, following, extra = {}, names = {} } = now;
+  const from = since(now);
   const lists = {
     lost: diff?.lost, gained: diff?.gained,
     notBack: Object.keys(following).filter(u => !has(followers, u)),
     fans: Object.keys(followers).filter(u => !has(following, u)),
     followers: Object.keys(followers), following: Object.keys(following),
   };
+  for (const k of ['unfollowed', 'requested', 'pending', 'restricted', 'hidden']) if (extra[k]) lists[k] = Object.keys(extra[k]);
+  // Đã gửi yêu cầu, nhưng giờ không còn chờ, không đang follow, cũng không phải do bạn unfollow sau đó.
+  if (extra.requested && extra.pending && extra.unfollowed)
+    lists.failed = Object.keys(extra.requested).filter(u => ![extra.pending, extra.unfollowed, following].some(o => has(o, u)));
+  if (OTHERS[view] && !lists[view]) view = 'notBack';
+  $('others').hidden = !Object.keys(OTHERS).some(k => lists[k]);
 
-  for (const b of $('views').children) {
+  for (const b of $('views').querySelectorAll('button')) {
     const list = lists[b.dataset.view];
+    b.hidden = !list && b.dataset.view in OTHERS;
     b.setAttribute('aria-pressed', b.dataset.view === view);
-    b.querySelector('b').textContent = list ? list.length.toLocaleString('vi-VN') : '–';
+    // Thiếu follower cũ thì không ai trong danh sách này là chắc chắn, nên không đưa ra con số.
+    b.querySelector('b').textContent = from && b.dataset.view === 'notBack' ? '?' : list ? list.length.toLocaleString('vi-VN') : '–';
   }
 
-  $('title').textContent = lists[view] ? TITLES[view](lists[view].length.toLocaleString('vi-VN')) : 'Chưa có gì để so sánh';
+  $('title').textContent = from && view === 'notBack' ? 'Chưa thể biết ai không follow lại bạn' : lists[view] ? TITLES[view](lists[view].length.toLocaleString('vi-VN')) : 'Chưa có gì để so sánh';
 
   const isDiff = view === 'lost' || view === 'gained';
   $('compare').hidden = !(isDiff && base);
   if (base) {
     $('base').replaceChildren(...older.slice().reverse().map(s => new Option(dayTime(s.at), s.at, false, s === base)));
   }
-  $('note').textContent = view === 'lost' && base ? 'Tài khoản bị khoá, bị xoá hoặc đã chặn bạn cũng hiện ở đây.' : '';
+  const partial = from && {
+    notBack: `File này chỉ có follower từ ${day(from * 1000)}. ${lists.notBack.length} người bên dưới không có trong file, nhưng có thể họ đã follow bạn từ trước ngày đó. Hãy xuất lại với khoảng ngày “Từ trước đến nay” để biết chắc.`,
+    fans: `File này chỉ có follower từ ${day(from * 1000)}, nên danh sách còn thiếu những người follow bạn trước ngày đó.`,
+    followers: `File này chỉ có follower từ ${day(from * 1000)}. Hãy xuất lại với khoảng ngày “Từ trước đến nay” để có đủ.`,
+    lost: base && `Chỉ xét những người follow bạn từ ${day(from * 1000)}, vì file mới nhất không có follower cũ hơn. Tài khoản bị khoá, bị xoá hoặc đã chặn bạn cũng hiện ở đây.`,
+  }[view];
+  $('note').textContent = partial || {
+    lost: base && 'Tài khoản bị khoá, bị xoá hoặc đã chặn bạn cũng hiện ở đây.',
+    unfollowed: size(extra.unfollowed || {}) && `Instagram chỉ ghi lại từ ${day(oldest(extra.unfollowed) * 1000)}.`,
+    failed: 'Có thể họ đã từ chối, hoặc bạn đã rút lại yêu cầu.',
+  }[view] || '';
+  $('note').classList.toggle('warn', !!partial);
 
   const ren = $('renamed');
   ren.hidden = !(isDiff && diff?.renamed.length);
@@ -341,25 +430,33 @@ function render() {
     ren.querySelector('ul').replaceChildren(...diff.renamed.map(([o, n]) => el('li', `${o} → ${n}`)));
   }
 
-  // Cột thời gian: bạn follow họ (following, notBack) hay họ follow bạn (còn lại).
-  const mine = view === 'following' || view === 'notBack';
-  const times = mine ? following : view === 'lost' ? base?.followers || {} : followers;
+  const times = { following, notBack: following, lost: base?.followers, failed: extra.requested }[view] || extra[view] || followers;
   const q = $('search').value.trim().replace(/^@/, '').toLowerCase();
-  const rows = (lists[view] || []).filter(u => u.includes(q)).sort((x, y) => times[y] - times[x] || (x < y ? -1 : 1));
+  const rows = (lists[view] || []).filter(u => u.includes(q) || (names[u] || '').toLowerCase().includes(q)).sort((x, y) => times[y] - times[x] || (x < y ? -1 : 1));
 
   const items = rows.slice(0, limit).map(u => {
     const li = el('li'), a = el('a', u);
     a.href = `https://www.instagram.com/${encodeURIComponent(u)}/`;
     a.target = '_blank'; a.rel = 'noopener noreferrer';
     const info = [];
-    if (times[u]) info.push(`${mine ? 'bạn follow' : 'follow bạn'} từ ${day(times[u] * 1000)}`);
+    if (times[u]) info.push(`${WHEN[view]} ${day(times[u] * 1000)}`);
     if (view === 'lost' && has(following, u)) info.push('bạn vẫn đang follow');
+    if (view === 'lost' && has(extra.unfollowed || {}, u)) info.push('bạn cũng đã unfollow');
+    if (view === 'requested') {
+      if (has(following, u)) info.push('đã chấp nhận');
+      else if (has(extra.pending || {}, u)) info.push('đang chờ');
+      else if (has(extra.unfollowed || {}, u)) info.push('bạn đã unfollow');
+    }
+    if (OTHERS[view] && has(followers, u)) info.push('đang follow bạn');
     const s = el('span', info.join(' · ')); s.className = 'muted';
-    li.append(a, s);
+    const who = el('span');
+    who.append(a);
+    if (names[u] && names[u] !== u) { const n = el('span', ` ${names[u]}`); n.className = 'muted'; who.append(n); }
+    li.append(who, s);
     return li;
   });
   if (!items.length) {
-    const li = el('li', q ? 'Không tìm thấy username này.'
+    const li = el('li', q ? 'Không tìm thấy ai.'
       : isDiff && !base ? 'Cần ít nhất hai bản để so sánh. Vài ngày nữa hãy xuất file mới từ Instagram rồi thêm vào đây.'
       : 'Không có ai trong danh sách này.');
     li.className = 'empty';
@@ -389,12 +486,31 @@ function el(tag, text = '') {
 
 /* ---------- Sự kiện ---------- */
 
-for (const [id, label] of Object.entries(VIEWS)) {
+for (const [id, label] of Object.entries({ ...VIEWS, ...OTHERS })) {
   const b = el('button');
   b.dataset.view = id;
   b.append(label, el('b'));
   b.onclick = () => { view = id; limit = PAGE; render(); };
-  $('views').append(b);
+  if (id in OTHERS) $('others').append(b);
+  else $('others').before(b);
+}
+
+// Lấy mọi file cần dùng trong thứ vừa thả, kể cả khi đó là thư mục.
+async function dropped(items) {
+  const out = [];
+  const walk = async (entry, top) => {
+    if (entry.isFile) {
+      if (top || wanted(entry.name)) out.push(await new Promise((ok, no) => entry.file(ok, no)));
+      return;
+    }
+    const reader = entry.createReader();
+    for (let batch; (batch = await new Promise((ok, no) => reader.readEntries(ok, no))).length;) // mỗi lần tối đa 100 mục
+      for (const e of batch) await walk(e, false);
+  };
+  // Phải lấy hết entry ngay, vì danh sách items bị xoá khi sự kiện thả kết thúc.
+  const entries = [...items].map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  for (const e of entries) await walk(e, true);
+  return { out, folder: entries.some(e => e.isDirectory) };
 }
 
 async function handle(files) {
@@ -407,7 +523,12 @@ $('file').onchange = e => { const files = [...e.target.files]; e.target.value = 
 // Bắt thả file trên cả trang, để thả trượt ô thì trình duyệt không mở file ra thay trang này.
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
-addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); handle([...e.dataTransfer.files]); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over');
+  dropped(e.dataTransfer.items).then(({ out, folder }) => {
+    if (!out.length && folder) say('Không thấy danh sách theo dõi trong thư mục này.', true);
+    else handle(out);
+  }, () => say('Không đọc được thư mục này.', true));
+});
 
 $('base').onchange = e => { baseAt = +e.target.value; limit = PAGE; render(); };
 $('search').oninput = () => { limit = PAGE; render(); };
