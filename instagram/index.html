@@ -7,82 +7,88 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Follower Instagram</title>
 <style>
-  :root {
-    --bg: #f6f5f1; --card: #ffffff; --text: #1f1f1c; --muted: #6b6961;
-    --line: #e4e2db; --accent: #2f6f5e; --accent-soft: #e2efe9; --danger: #a8402f;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #161614; --card: #201f1c; --text: #ecebe6; --muted: #a3a198;
-      --line: #33322d; --accent: #6fbfa6; --accent-soft: #24352f; --danger: #e8897a;
-      color-scheme: dark;
-    }
-  }
+  :root { --bg: #fbf4f2; --card: #ffffff; --text: #2a2021; --muted: #75605f; --line: #ead9d6; --accent: #9c3f50; --soft: #f5e3e2; --danger: #a33a1f; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1b1617; --card: #251e1f; --text: #f1e8e7; --muted: #b3a09f; --line: #3d3132; --accent: #e39aa6; --soft: #3a282b; --danger: #f0957c; color-scheme: dark; } }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  main { max-width: 620px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 22px; margin: 0; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 18px; line-height: 1.4; margin: 0; }
+  h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 12px; text-wrap: balance; }
   .muted { color: var(--muted); font-size: 14px; }
-  a { color: var(--accent); }
   button, select {
-    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    font: inherit; color: inherit; background: none; border: 1px solid var(--line);
+    border-radius: 4px; padding: 6px 12px; min-height: 40px; cursor: pointer;
   }
   button:hover, select:hover { border-color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 8px 18px; }
 
-  .drop {
-    margin: 20px 0 12px; padding: 20px; text-align: center; background: var(--card);
-    border: 1px dashed var(--muted); border-radius: 10px;
-  }
-  .drop.over { background: var(--accent-soft); border-color: var(--accent); }
-  .drop p { margin: 8px 0 0; }
-  .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 8px 16px; }
+  /* Chưa có dữ liệu: ô thả file lớn. Có rồi: thu lại thành một nút ở góc. */
+  .drop { margin: 28px 0 16px; padding: 40px 20px; text-align: center; background: var(--card); border: 1px dashed var(--muted); border-radius: 4px; }
+  .drop p { margin: 10px 0 0; }
+  .has-data header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .has-data .drop { margin: 0; padding: 0; border: none; background: none; }
+  .has-data .drop p { display: none; }
+  .drop.over { outline: 2px solid var(--accent); outline-offset: 4px; }
 
   #msg { white-space: pre-line; }
-  #msg:not(:empty) { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+  #msg:not(:empty) { background: var(--soft); border-radius: 4px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
   #msg.error { background: none; border: 1px solid var(--danger); color: var(--danger); }
 
   details { font-size: 15px; margin: 12px 0; }
-  summary { cursor: pointer; }
+  summary { cursor: pointer; padding: 6px 0; }
   ol { padding-left: 22px; margin: 8px 0; }
+  code { overflow-wrap: anywhere; }
 
-  .views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 24px 0 16px; }
-  .views button { text-align: left; padding: 10px 12px; font-size: 14px; line-height: 1.35; }
-  .views b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
-  .views button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
-  @media (max-width: 460px) { .views { grid-template-columns: repeat(2, 1fr); } }
+  #result { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 0 48px; margin-top: 32px; }
+  .views button {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px;
+    padding: 8px 10px; text-align: left; font-size: 15px; border: none; border-bottom: 1px solid var(--line); border-radius: 0;
+  }
+  .views button:hover { color: var(--accent); }
+  .views b { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .views button[aria-pressed=true] { background: var(--soft); font-weight: 600; }
+  .views button[aria-pressed=true] b { color: var(--accent); font-weight: 600; }
 
-  .compare { margin: 0 0 12px; }
+  .compare { margin: 0 0 8px; }
   input[type=search] {
     width: 100%; font: inherit; color: inherit; background: var(--card);
-    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 12px 0;
+    border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; margin: 12px 0 4px;
   }
-  #list { list-style: none; margin: 0 0 12px; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
-  #list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 10px 12px; border-top: 1px solid var(--line); }
-  #list li:first-child { border-top: none; }
-  #list a { overflow-wrap: anywhere; }
-  #list .empty { display: block; padding: 24px; text-align: center; color: var(--muted); }
-  footer { margin-top: 32px; }
+  #list { list-style: none; margin: 0 0 16px; padding: 0; }
+  #list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  #list a { color: inherit; font-weight: 600; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  #list a:hover { color: var(--accent); text-decoration-color: currentColor; }
+  #list .empty { display: block; padding: 24px 0; color: var(--muted); }
+  footer { grid-column: 1 / -1; margin-top: 32px; }
   #snaps { list-style: none; padding: 0; }
   #snaps li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
+  @media (max-width: 700px) {
+    main { padding-top: 24px; }
+    #result { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+    .views { margin-bottom: 32px; }
+    h2 { font-size: 26px; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>Follower Instagram</h1>
-  <div class="muted" id="sub">Mọi thứ chạy ngay trên máy bạn, không cần mật khẩu.</div>
+  <header>
+  <div>
+    <h1>Follower Instagram</h1>
+    <div class="muted" id="sub">Mọi thứ chạy ngay trên máy bạn, không cần mật khẩu.</div>
+  </div>
 
   <div class="drop" id="drop">
     <button class="primary" id="pick">Chọn file Instagram</button>
     <input type="file" id="file" accept=".zip,.json" multiple hidden aria-label="File dữ liệu Instagram">
     <p class="muted">hoặc kéo thả file ZIP vào đây</p>
   </div>
+  </header>
   <div id="msg" role="status"></div>
 
   <details id="guide">
@@ -100,6 +106,8 @@
 
   <section id="result" hidden>
     <div class="views" id="views" role="group" aria-label="Chọn danh sách"></div>
+    <div>
+    <h2 id="title"></h2>
     <div class="compare muted" id="compare">
       <label>So với bản <select id="base"></select></label>
     </div>
@@ -108,6 +116,7 @@
     <input type="search" id="search" placeholder="Tìm username…" aria-label="Tìm username" autocapitalize="none" spellcheck="false">
     <ul id="list"></ul>
     <button id="more" hidden>Xem thêm</button>
+    </div>
 
     <footer>
       <details>
@@ -278,6 +287,12 @@ function compare(base, now) {
   return { lost: lost.filter(u => !skip.has(u)), gained: gained.filter(u => !skip.has(u)), renamed };
 }
 
+// Tiêu đề nói thẳng câu trả lời: "2 người không follow lại bạn".
+const TITLES = {
+  lost: n => `${n} người đã unfollow bạn`, notBack: n => `${n} người không follow lại bạn`,
+  fans: n => `${n} người bạn chưa follow lại`, gained: n => `${n} follower mới`,
+  followers: n => `${n} follower`, following: n => `Bạn đang follow ${n} người`,
+};
 const VIEWS = {
   lost: 'Đã unfollow bạn', notBack: 'Không follow lại bạn', fans: 'Bạn chưa follow lại',
   gained: 'Follower mới', followers: 'Follower', following: 'Đang follow',
@@ -288,6 +303,8 @@ function render() {
   const now = snaps[snaps.length - 1];
   $('result').hidden = !now;
   $('guide').open = !now;
+  document.body.classList.toggle('has-data', !!now);
+  $('pick').textContent = now ? 'Thêm file mới' : 'Chọn file Instagram';
   if (!now) { $('sub').textContent = 'Mọi thứ chạy ngay trên máy bạn, không cần mật khẩu.'; return; }
   $('sub').textContent = `Dữ liệu ngày ${day(now.at)}, chỉ lưu trên máy bạn.`;
 
@@ -307,6 +324,8 @@ function render() {
     b.setAttribute('aria-pressed', b.dataset.view === view);
     b.querySelector('b').textContent = list ? list.length.toLocaleString('vi-VN') : '–';
   }
+
+  $('title').textContent = lists[view] ? TITLES[view](lists[view].length.toLocaleString('vi-VN')) : 'Chưa có gì để so sánh';
 
   const isDiff = view === 'lost' || view === 'gained';
   $('compare').hidden = !(isDiff && base);
@@ -373,7 +392,7 @@ function el(tag, text = '') {
 for (const [id, label] of Object.entries(VIEWS)) {
   const b = el('button');
   b.dataset.view = id;
-  b.append(el('b'), label);
+  b.append(label, el('b'));
   b.onclick = () => { view = id; limit = PAGE; render(); };
   $('views').append(b);
 }

@@ -28,7 +28,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Thời gian còn lại tính từ mốc kết thúc `endAt`, không trừ dần mỗi giây, vì trình duyệt làm chậm `setInterval` khi tab bị ẩn.
 
 ### `instagram/`: xem follower, following, ai đã unfollow, ai không follow lại
-- Một file `index.html` duy nhất, cùng bảng màu với `todo/`. Chạy bằng `open instagram/index.html`. Bản trên web (sau khi push): https://ngqacuongg.github.io/hoc-claude-code/instagram/
+- Một file `index.html` duy nhất. Chạy bằng `open instagram/index.html`. Bản trên web (sau khi push): https://ngqacuongg.github.io/hoc-claude-code/instagram/
+- Bảng màu riêng "Hồng đất" (nền `#fbf4f2`, nhấn `#9c3f50`), người dùng chọn để không trùng màu portfolio; không đổi về bảng màu của `todo/`. Màu nhấn chỉ dùng cho nút chính và mục đang chọn; không dùng ô thống kê đóng khung.
 - Đọc file ZIP/JSON mà người dùng tự xuất từ Instagram (Trung tâm tài khoản), không đăng nhập hay quét Instagram. Thẻ CSP trong trang chặn mọi kết nối mạng, nên đừng thêm `fetch`, font hay ảnh từ ngoài.
 - Dữ liệu lưu trong `localStorage`, khoá `instagram-v1`, dạng `{ snapshots: [{ at, followers: {username: giây}, following: {username: giây} }] }`. "Đã unfollow" là phần chênh giữa bản mới nhất và một bản cũ hơn, nên cần ít nhất hai bản.
 - Người biến mất và người mới có cùng thời điểm follow thì coi là đổi username (`compare`).
