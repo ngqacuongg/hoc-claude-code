@@ -57,6 +57,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Kiểm tra sau khi sửa: `claude plugin validate .` (marketplace), `claude plugin validate hoc-plugin`, và `claude --plugin-dir ./hoc-plugin plugin details hoc-plugin`.
 - Khi sửa plugin thì tăng `version` ở cả `plugin.json` lẫn `marketplace.json`, vì người đã cài chỉ nhận bản cập nhật khi số phiên bản đổi.
 
+### `nguoi-dan-vong/`: game Người Dẫn Vong, bản công khai chỉ có chương một
+- Bản gốc đủ 5 chương là artifact "Người Dẫn Vong - Bản thử 5 chương" làm bên Cowork (chỉ người dùng mở được); portfolio để link tới nó trong thư viện riêng đã khoá (`full` trong `ME.build`). Không đưa chương 2–5 lên repo này.
+- `index.html` được tạo từ bản gốc: cắt hẳn phần "CHƯƠNG 2 ĐẾN 5: NỘI DUNG" (TUC, DAU, DIEU và CHU của chương 2–5) ở cả khối tiếng Việt lẫn tiếng Anh, chỉ giữ tên trống cho bản đồ chương; khoá cứng `MOCH=1`, bỏ nút "Mở hết", nút "Sang chương hai" thành nút khoá. Phần vẽ (`VẼ`) và nhạc vẫn còn vì chỉ là hình. Thêm thẻ CSP (chỉ cho font Google) và bỏ thẻ `claude:search`.
+- Khi bản gốc được cập nhật: tải file gốc về (ngoài repo) rồi chạy `python3 -I nguoi-dan-vong/strip.py <file gốc> nguoi-dan-vong/index.html`; script tự làm các bước trên và dừng nếu còn sót chữ của chương 2–5.
+
 ### `portfolio/`: đã chuyển sang repo riêng
 - Trang cá nhân giờ ở repo `ngqacuongg/ngqacuongg.github.io`, thư mục máy `~/Downloads/ngqacuongg.github.io`, địa chỉ https://ngqacuongg.github.io/ . Mọi ghi chú về portfolio nằm trong CLAUDE.md của repo đó.
 - Ở repo này, `portfolio/` chỉ còn các trang chuyển hướng (trang chính, `cv/`, hai bài trong `lessons/`) để link cũ không bị hỏng. Không sửa portfolio ở đây nữa.
