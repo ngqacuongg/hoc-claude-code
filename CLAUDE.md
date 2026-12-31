@@ -57,10 +57,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Kiểm tra sau khi sửa: `claude plugin validate .` (marketplace), `claude plugin validate hoc-plugin`, và `claude --plugin-dir ./hoc-plugin plugin details hoc-plugin`.
 - Khi sửa plugin thì tăng `version` ở cả `plugin.json` lẫn `marketplace.json`, vì người đã cài chỉ nhận bản cập nhật khi số phiên bản đổi.
 
-### `nguoi-dan-vong/`: game Người Dẫn Vong, bản công khai chỉ có chương một
-- Bản gốc đủ 5 chương là artifact "Người Dẫn Vong - Bản thử 5 chương" làm bên Cowork (chỉ người dùng mở được); portfolio để link tới nó trong thư viện riêng đã khoá (`full` trong `ME.build`). Không đưa chương 2–5 lên repo này.
-- `index.html` được tạo từ bản gốc: cắt hẳn phần "CHƯƠNG 2 ĐẾN 5: NỘI DUNG" (TUC, DAU, DIEU và CHU của chương 2–5) ở cả khối tiếng Việt lẫn tiếng Anh, chỉ giữ tên trống cho bản đồ chương; khoá cứng `MOCH=1`, bỏ nút "Mở hết", nút "Sang chương hai" thành nút khoá. Phần vẽ (`VẼ`) và nhạc vẫn còn vì chỉ là hình. Thêm thẻ CSP (chỉ cho font Google) và bỏ thẻ `claude:search`.
-- Khi bản gốc được cập nhật: tải file gốc về (ngoài repo) rồi chạy `python3 -I nguoi-dan-vong/strip.py <file gốc> nguoi-dan-vong/index.html`; script tự làm các bước trên và dừng nếu còn sót chữ của chương 2–5.
+### `nguoi-dan-vong/`: game Người Dẫn Vong, bản công khai chỉ có Hành trình 0 và chương một
+- Game 3D (Three.js) đóng thành một file `index.html`, chạy bằng `open nguoi-dan-vong/index.html`. Dựng từ bản 22. `index.html` là file sinh ra, không sửa tay.
+- Mã nguồn đủ các chương nằm ngoài repo: `~/Downloads/Game Des - Vietnam Belief and Culture/`. Artifact "Người Dẫn Vong - Hành trình 1" là bản đủ (chỉ người dùng mở được); portfolio để link tới bản đủ trong thư viện riêng đã khoá (`full` trong `ME.build`). Không đưa mã nguồn hay nội dung các chương sau lên repo này.
+- Khi bản gốc được cập nhật: `python3 -I nguoi-dan-vong/build.py "<file zip hoặc thư mục mã nguồn>" nguoi-dan-vong/index.html`. Script chép `src/` ra thư mục tạm, cắt chữ và dữ liệu các chương sau rồi mới đóng gói, thêm thẻ CSP (chỉ cho font Google), và dừng nếu mã gốc đổi làm chỗ cắt không khớp hoặc còn sót chữ. Cần `uv` (tự tải Node tạm, không cài vào máy) và mạng.
+- `--test` giữ lại `window.__g` cho máy chơi thử; bản đó chỉ ghi ra ngoài thư mục này, không đăng.
+- Phần dựng hình các vùng khác (`thegioi.js`, `vung.js`, `dang.js`) vẫn còn trong file vì chỉ là hình, không có lời truyện.
+- Giữ khoá lưu `ndv3d-1`. Bản đồ có Hoàng Sa và Trường Sa: không tự đổi. Bản 3D chưa có tiếng Anh.
 
 ### `portfolio/`: đã chuyển sang repo riêng
 - Trang cá nhân giờ ở repo `ngqacuongg/ngqacuongg.github.io`, thư mục máy `~/Downloads/ngqacuongg.github.io`, địa chỉ https://ngqacuongg.github.io/ . Mọi ghi chú về portfolio nằm trong CLAUDE.md của repo đó.
