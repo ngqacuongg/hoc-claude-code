@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Chấm bờ đồng tử</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#17181a);--card:light-dark(#fff,#212326);--ink:light-dark(#1c1e20,#eceae4);--mute:light-dark(#5b5e60,#a9aaa7);--line:light-dark(#d5d3cc,#3b3e42);--eye:light-dark(#2c6382,#85bad8);--on:light-dark(#fff,#17181a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;max-width:1320px;margin:auto;padding:20px}
+h1{font-size:20px;line-height:1.3;margin:0 0 4px}
+p{margin:0 0 12px}
+.mute{color:var(--mute);font-size:14px}
+canvas{display:block;width:100%;max-width:calc((100vh - 130px)*4/3);aspect-ratio:4/3;background:#000;cursor:crosshair;touch-action:none;border-radius:4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,.file{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+button:hover,.file:hover{border-color:var(--eye)}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{border-color:var(--eye);box-shadow:inset 0 0 0 1px var(--eye)}
+.main{background:var(--eye);border-color:var(--eye);color:var(--on)}
+:focus-visible,.file:focus-within{outline:2px solid var(--eye);outline-offset:2px}
+.file{display:inline-flex;align-items:center}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+ol{padding-left:20px;margin:0 0 16px}li{margin-bottom:6px}
+#map{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0 16px}
+#map button{min-height:24px;padding:0;font-size:11px;border-radius:3px;color:var(--mute)}
+#map .done{background:var(--eye);color:var(--on)}
+#map .skip{text-decoration:line-through;background:var(--line)}
+#map [aria-current]{outline:2px solid var(--ink);outline-offset:1px}
+kbd{font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:3px;padding:0 5px;background:var(--card)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:12px}canvas{max-width:none}}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <canvas id="cv" width="1280" height="960" aria-label="Khung hình mắt. Bấm chuột lên bờ đồng tử để đặt điểm."></canvas>
+  <div class="bar">
+    <button id="prev">← Trước</button>
+    <button id="next" class="main">Khung sau →</button>
+    <button id="undo">Bỏ điểm cuối</button>
+    <button id="shape" aria-pressed="false">Khớp hình tròn</button>
+    <button id="light" aria-pressed="false">Làm sáng ảnh</button>
+    <button id="skip" aria-pressed="false">Không chấm được</button>
+  </div>
+  <p id="msg" class="mute" role="status" style="margin-top:10px"></p>
+</section>
+<aside>
+  <h1>Chấm bờ đồng tử</h1>
+  <p id="count" class="mute"></p>
+  <ol>
+    <li>Bấm 6–8 điểm lên <strong>bờ đồng tử nhìn thấy rõ</strong>, rải đều quanh bờ.</li>
+    <li>Không bấm lên mép mi mắt, lông mi hay đốm sáng.</li>
+    <li>Đường xanh phải ôm khít bờ. Lệch thì kéo điểm hoặc thêm điểm.</li>
+    <li>Mi che nhiều mà elip bị bẹt: thử “Khớp hình tròn”.</li>
+  </ol>
+  <p class="mute">Phím: <kbd>→</kbd> sau, <kbd>←</kbd> trước, <kbd>Z</kbd> bỏ điểm, <kbd>C</kbd> tròn, <kbd>B</kbd> sáng, <kbd>X</kbd> không chấm được</p>
+  <div id="map"></div>
+  <div class="bar" style="margin:0 0 10px">
+    <button id="save">Xuất nhãn</button>
+    <label class="file">Nhập nhãn<input id="load" type="file" accept=".json"></label>
+  </div>
+  <p class="mute">Nhãn tự lưu trong trình duyệt này. Dấu + của máy đã được xoá khỏi ảnh để không ảnh hưởng tới bạn.</p>
+</aside>
+</main>
+<script id="data" type="application/json">null</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), D=JSON.parse($("data").textContent), cv=$("cv"), g=cv.getContext("2d");
+const NEED=5;
+
+// Giải hệ và khớp elip trực tiếp (Halir và Flusser, 1998); toạ độ được chuẩn hoá trước.
+function inv3(m){const[a,b,c,d,e,f,p,h,i]=m,A=e*i-f*h,B=f*p-d*i,C=d*h-e*p,t=a*A+b*B+c*C;return Math.abs(t)<1e-14?null:[A,c*h-b*i,b*f-c*e,B,a*i-c*p,c*d-a*f,C,b*p-a*h,a*e-b*d].map(v=>v/t)}
+const mul=(a,b)=>a.map((_,k)=>{const r=k/3|0,c=k%3;return a[r*3]*b[c]+a[r*3+1]*b[3+c]+a[r*3+2]*b[6+c]});
+function roots(a,b,c){ // x³+ax²+bx+c=0, chỉ lấy nghiệm thực
+  const q=(3*b-a*a)/9,r=(9*a*b-27*c-2*a*a*a)/54,d=q*q*q+r*r;
+  if(d>=0){const s=Math.cbrt(r+Math.sqrt(d)),t=Math.cbrt(r-Math.sqrt(d));return[s+t-a/3,-(s+t)/2-a/3]}
+  const th=Math.acos(Math.max(-1,Math.min(1,r/Math.sqrt(-q*q*q)))),k=2*Math.sqrt(-q);
+  return[0,2,4].map(n=>k*Math.cos((th+n*Math.PI)/3)-a/3)}
+function norm(P){const n=P.length,mx=P.reduce((s,p)=>s+p[0],0)/n,my=P.reduce((s,p)=>s+p[1],0)/n,s=P.reduce((t,p)=>t+Math.hypot(p[0]-mx,p[1]-my),0)/n||1;return{mx,my,s,Q:P.map(p=>[(p[0]-mx)/s,(p[1]-my)/s])}}
+function circle(P){
+  if(P.length<3)return null;
+  const{mx,my,s,Q}=norm(P),S=Array(9).fill(0),v=[0,0,0];
+  for(const[x,y]of Q){const r=[x,y,1],z=x*x+y*y;for(let i=0;i<3;i++){v[i]+=r[i]*z;for(let j=0;j<3;j++)S[i*3+j]+=r[i]*r[j]}}
+  const I=inv3(S);if(!I)return null;
+  const[a,b,c]=[0,1,2].map(i=>I[i*3]*v[0]+I[i*3+1]*v[1]+I[i*3+2]*v[2]),r=Math.sqrt(c+a*a/4+b*b/4)*s;
+  return{x:a/2*s+mx,y:b/2*s+my,a:r,b:r,t:0}}
+function ellipse(P){
+  if(P.length<5)return null;
+  const{mx,my,s,Q}=norm(P),S1=Array(9).fill(0),S2=[...S1],S3=[...S1];
+  for(const[x,y]of Q){const d=[x*x,x*y,y*y],l=[x,y,1];for(let i=0;i<3;i++)for(let j=0;j<3;j++){S1[i*3+j]+=d[i]*d[j];S2[i*3+j]+=d[i]*l[j];S3[i*3+j]+=l[i]*l[j]}}
+  const I=inv3(S3);if(!I)return null;
+  const tr=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]],T=mul(I,tr(S2)).map(v=>-v),N=mul(S2,T).map((v,i)=>v+S1[i]);
+  const M=[N[6]/2,N[7]/2,N[8]/2,-N[3],-N[4],-N[5],N[0]/2,N[1]/2,N[2]/2];
+  const a2=-(M[0]+M[4]+M[8]),a1=M[0]*M[4]-M[1]*M[3]+M[0]*M[8]-M[2]*M[6]+M[4]*M[8]-M[5]*M[7],a0=-(M[0]*(M[4]*M[8]-M[5]*M[7])-M[1]*(M[3]*M[8]-M[5]*M[6])+M[2]*(M[3]*M[7]-M[4]*M[6]));
+  let best=null;
+  for(const L of roots(a2,a1,a0)){
+    const R=[[M[0]-L,M[1],M[2]],[M[3],M[4]-L,M[5]],[M[6],M[7],M[8]-L]];let v=null,m=0;
+    for(const[i,j]of[[0,1],[0,2],[1,2]]){const p=R[i],q=R[j],c=[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],n=Math.hypot(...c);if(n>m){m=n;v=c.map(z=>z/n)}}
+    if(v&&4*v[0]*v[2]-v[1]*v[1]>1e-9)best=v}
+  if(!best)return null;
+  const[A,B,C]=best,[d,e,f]=[0,1,2].map(i=>T[i*3]*A+T[i*3+1]*B+T[i*3+2]*C),k=B*B-4*A*C,x=(2*C*d-B*e)/k,y=(2*A*e-B*d)/k;
+  const F=A*x*x+B*x*y+C*y*y+d*x+e*y+f,h=Math.hypot(A-C,B),r1=-2*F/(A+C+h),r2=-2*F/(A+C-h);
+  if(!(r1>0&&r2>0))return null;
+  return{x:x*s+mx,y:y*s+my,a:Math.sqrt(r2)*s,b:Math.sqrt(r1)*s,t:Math.atan2(-B,C-A)/2}}
+function gap(P,e){const t=P.map(p=>Math.atan2(p[1]-e.y,p[0]-e.x)).sort((a,b)=>a-b);return Math.max(...t.map((v,i)=>(i+1<t.length?t[i+1]:t[0]+2*Math.PI)-v))*180/Math.PI}
+function fit(L){
+  const c=circle(L.pts),e=L.circle?null:ellipse(L.pts),r=e&&e.b/e.a>.5?e:c;
+  return r&&r.a>4&&r.a<150?r:null}
+
+function start(){
+  const KEY="cham-dong-tu-"+D.set,N=D.images.length,[W,H]=D.size,K=cv.width/W;
+  let S={},at=0,drag=-1,bright=false,img=new Image();
+  try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+  let stored=true;
+  const lab=()=>S[at]||(S[at]={pts:[],circle:false,skip:false});
+  const done=i=>S[i]&&(S[i].skip||S[i].pts.length>=NEED&&fit(S[i]));
+  function keep(){try{localStorage.setItem(KEY,JSON.stringify(S));stored=true}catch{stored=false}}
+  $("map").append(...D.images.map((_,i)=>{const b=document.createElement("button");b.textContent=i+1;b.setAttribute("aria-label","Khung "+(i+1));b.onclick=()=>go(i);return b}));
+  function go(i){at=Math.max(0,Math.min(N-1,i));img=new Image();img.onload=draw;img.src="data:image/png;base64,"+D.images[at];draw()}
+  // Tâm điểm ảnh (0,0) nằm ở toạ độ 0, giống OpenCV, nên lệch nửa điểm ảnh so với canvas.
+  const px=v=>(v+.5)*K;
+  function draw(){
+    g.setTransform(1,0,0,1,0,0);g.fillStyle="#000";g.fillRect(0,0,cv.width,cv.height);
+    g.filter=bright?"brightness(2.2)":"none";g.imageSmoothingQuality="high";
+    if(img.complete&&img.naturalWidth)g.drawImage(img,0,0,cv.width,cv.height);g.filter="none";
+    const L=lab(),e=!L.skip&&fit(L);
+    if(e){g.strokeStyle="#7fe0ff";g.lineWidth=2;g.beginPath();g.ellipse(px(e.x),px(e.y),e.a*K,e.b*K,e.t,0,7);g.stroke();
+      g.beginPath();g.moveTo(px(e.x)-8,px(e.y));g.lineTo(px(e.x)+8,px(e.y));g.moveTo(px(e.x),px(e.y)-8);g.lineTo(px(e.x),px(e.y)+8);g.stroke()}
+    if(!L.skip)for(const p of L.pts){g.beginPath();g.arc(px(p[0]),px(p[1]),5,0,7);g.lineWidth=4;g.strokeStyle="#000";g.stroke();g.lineWidth=2;g.strokeStyle="#ffd27a";g.stroke()}
+    [...$("map").children].forEach((b,i)=>{b.className=S[i]&&S[i].skip?"skip":done(i)?"done":"";i===at?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});
+    const n=D.images.filter((_,i)=>done(i)).length,left=NEED-L.pts.length;
+    $("count").textContent=`Khung ${at+1} trên ${N}. Đã xong ${n}.`;
+    $("msg").textContent=(stored?"":"Trình duyệt không cho lưu: hãy bấm “Xuất nhãn” trước khi đóng trang. ")+(L.skip?"Khung này được đánh dấu không chấm được.":left>0?`Cần thêm ít nhất ${left} điểm.`:!e?"Chưa khớp được hình. Hãy rải điểm rộng hơn hoặc bỏ điểm sai.":n===N?"Đã chấm xong hết. Bấm “Xuất nhãn” để lưu file.":"Đủ điểm. Kiểm tra đường xanh rồi sang khung sau.");
+    $("prev").disabled=!at;$("next").disabled=at===N-1;$("undo").disabled=L.skip||!L.pts.length;
+    $("shape").setAttribute("aria-pressed",L.circle);$("light").setAttribute("aria-pressed",bright);$("skip").setAttribute("aria-pressed",L.skip)}
+  function change(f){f(lab());keep();draw()}
+  const pos=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*W-.5,(ev.clientY-r.top)/r.height*H-.5].map(v=>Math.round(v*100)/100)};
+  cv.onpointerdown=ev=>{if(ev.button)return;const L=lab();if(L.skip)return;const p=pos(ev),near=9*W/cv.getBoundingClientRect().width;
+    drag=L.pts.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<near);
+    if(drag<0){L.pts.push(p);drag=L.pts.length-1}
+    try{cv.setPointerCapture(ev.pointerId)}catch{}keep();draw()};
+  cv.onpointermove=ev=>{if(drag>=0){lab().pts[drag]=pos(ev);draw()}};
+  cv.onpointerup=cv.onpointercancel=()=>{if(drag>=0){drag=-1;keep()}};
+  const act={prev:()=>go(at-1),next:()=>go(at+1),undo:()=>change(L=>L.skip||L.pts.pop()),shape:()=>change(L=>L.circle=!L.circle),light:()=>{bright=!bright;draw()},skip:()=>change(L=>L.skip=!L.skip)};
+  for(const k in act)$(k).onclick=act[k];
+  const keys={ArrowRight:"next",ArrowLeft:"prev",z:"undo",c:"shape",b:"light",x:"skip"};
+  onkeydown=ev=>{if(ev.metaKey||ev.ctrlKey||ev.altKey)return;const k=keys[ev.key.length>1?ev.key:ev.key.toLowerCase()];if(k){ev.preventDefault();act[k]()}};
+  $("save").onclick=()=>{
+    const labels=D.images.map((_,i)=>{const L=S[i];if(!L||!done(i))return null;if(L.skip)return{id:i+1,skip:true};
+      const e=fit(L),r=v=>Math.round(v*1000)/1000;return{id:i+1,x:r(e.x),y:r(e.y),a:r(e.a),b:r(e.b),circle:e.a===e.b,gap:Math.round(gap(L.pts,e)),pts:L.pts}}).filter(Boolean);
+    const u=URL.createObjectURL(new Blob([JSON.stringify({set:D.set,labels,state:S})],{type:"application/json"})),a=document.createElement("a");
+    a.href=u;a.download=D.name+"_labels.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    $("msg").textContent=`Đã xuất ${labels.length} trên ${N} khung ra file ${a.download}.`};
+  $("load").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;
+    try{const j=JSON.parse(await f.text());if(j.set!==D.set)throw 0;
+      const T={};for(const i in j.state){const L=j.state[i];if(!(i>=0&&i<N)||!L.pts.every(p=>p.length===2&&p.every(Number.isFinite)))throw 0;T[i]={pts:L.pts,circle:!!L.circle,skip:!!L.skip}}
+      S={...S,...T};keep();draw();$("msg").textContent="Đã nhập nhãn."}
+    catch{$("msg").textContent="File này không phải nhãn của bộ ảnh đang mở. Chọn đúng file _labels.json."}};
+  const first=D.images.findIndex((_,i)=>!done(i));go(first<0?0:first)}
+
+if(!D){$("msg").textContent="Trang này là khuôn trống. Tạo bộ ảnh bằng deepvog/label.py.";document.querySelectorAll("button,input").forEach(b=>b.disabled=true)}
+else start();
+</script>
+</body>
+</html>

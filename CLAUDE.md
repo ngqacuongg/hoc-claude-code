@@ -65,6 +65,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Phần dựng hình các vùng khác (`thegioi.js`, `vung.js`, `dang.js`) vẫn còn trong file vì chỉ là hình, không có lời truyện.
 - Giữ khoá lưu `ndv3d-1`. Bản đồ có Hoàng Sa và Trường Sa: không tự đổi. Bản 3D chưa có tiếng Anh.
 
+### `deepvog/`: đo chuyển động mắt và aSPV từ video mắt
+- `run.py`: chạy DeepVOG trên một video, bằng lệnh `uv run deepvog/run.py "<video>" --flen <mm> --sensor <cao,rộng mm>` (gọi `~/.local/bin/uv` nếu PATH thiếu). Thư viện khai báo ngay đầu file (PEP 723), uv tự cài Python 3.11 và TensorFlow 2.15; bản mới hơn không chạy được với mã gốc.
+- Mã gốc (https://github.com/pydsgz/DeepVOG, GPL-3.0) không chép vào repo: script tải đúng commit `2b8644c` về `~/.cache/` rồi vá hai lỗi tương thích.
+- Kết quả nằm cạnh video: `<tên>_deepvog.csv` (góc `yaw_deg`/`pitch_deg`, cột `keep` = nên giữ), `.mp4` (video phủ), `.json` (nhãn cầu, dùng lại bằng `--model`).
+- Mặc định chuẩn hoá vectơ khi RANSAC chấm điểm, khác mã gốc: ổn định hơn và đúng hơn hoặc ngang trên mắt mô phỏng. `--original-fit` để chạy y như mã gốc.
+- Video ghép hai mắt cạnh nhau (ví dụ 640 × 240): thêm `--half left` hoặc `--half right`, tính theo phía của ảnh chứ không phải mắt của người được đo.
+- `marker.py`: tìm khung mà dấu + của máy VisualEyes lệch khỏi tâm đồng tử, để chọn video khó. Chạy `uv run deepvog/marker.py "<video hoặc thư mục>"` (`--limit` mặc định 4 px, `--every` mặc định 5 khung). Không dùng AI: dò bờ đồng tử theo tia rồi khớp elip bằng RANSAC. Ra `<tên>_marker.csv`, `<tên>_marker.png` (các khung lệch nhất) và `Tong hop_marker.csv` khi có nhiều video.
+- Cột `wobble` là tâm elip xê dịch bao nhiêu khi bỏ một phần tư bờ; chỉ báo `off` khi độ lệch trừ `wobble` vẫn quá ngưỡng. Mi che nhiều thì độ lệch dọc (`dy`) vẫn kém chắc, cần nhãn tay.
+- `marker.py` chỉ để sàng lọc. Khung mà đường kính đồng tử đổi đột ngột quá 6% bị xếp `unsure`, vì đó là elip bắt nhầm mi mắt chứ không phải máy sai; đừng bỏ luật này.
+- `trace.py`: đo vị trí mắt và cỡ đồng tử ở mọi khung cho cả thư mục, dùng lại phép đo của `marker.py`. Ra `<tên>_trace.csv` (pixel, chưa đổi sang độ, chưa lọc; chỉ dùng dòng `good` = 1). Chạy lại thì bỏ qua video đã đo; khoảng 100 video mất chừng 20 phút.
+- `trace3d.py`: đo lại tâm và cỡ đồng tử bằng 3DeepVOG (https://github.com/DSGZ-MotionLab/3DeepVOG, Apache-2.0, commit `13e07a3`), ổn định hơn `trace.py` khi mi che. Ra cùng định dạng `_trace.csv`, lấy dấu + từ `--base`. Chạy `~/.cache/3deepvog/venv/bin/python deepvog/trace3d.py "<thư mục video>" --base "<kết quả trace.py>" --out "<kết quả>"`; mã gốc ở `~/.cache/3deepvog/src`, không chép vào repo. Chạy từng video một: chạy song song không nhanh hơn và macOS có thể ngắt GPU.
+- Không dùng góc xoáy (torsion) của 3DeepVOG trên loại video này: hai mắt không khớp và góc trôi dần. Chưa thử trên ca có xoáy đã xác nhận.
+- `aspv.py`: tìm nhịp nystagmus trong kết quả `trace.py` và tính aSPV (px/giây) theo cửa sổ 5 giây, ít nhất 3 nhịp. Chạy `uv run deepvog/aspv.py "<thư mục trace>" --out "<kết quả>" --match Hallpike`. Ra `Tong hop_aspv.csv`, `Tung nhip_aspv.csv` và hình `<tên>_aspv.png`.
+- `aspv.py` lọc liếc mắt bằng kiểm định dấu (`one_way`): quanh cửa sổ ±10 giây, nhịp cùng chiều phải trội hẳn nhịp ngược chiều (p ≤ 0,02, ít nhất 6 nhịp). Ngưỡng chọn trên chuyển động mắt thật bị đảo chiều ngẫu nhiên và bài Caloric, không chọn theo kết quả Dix-Hallpike; đừng chỉnh ngưỡng theo Dix-Hallpike. Báo nhầm giảm nhiều, đổi lại dễ bỏ sót nystagmus yếu hoặc chỉ kéo dài khoảng 5 giây. Số chưa lọc ở cột `unfiltered_aspv_px_s`; tắt bằng `--keep-gaze`.
+- `aspv.py --phases "<bảng mốc.csv>"` tính riêng lúc nằm và lúc ngồi dậy, bỏ khoảng đang đổi tư thế. Mốc đọc từ khung hình (kính xê dịch nên mi và đồng tử đổi chỗ), chưa có người thứ hai kiểm tra; video không rõ mốc thì để trống, không đoán.
+- Nhịp chỉ được tính khi cả hai mắt cùng trôi và giật (`confirmed`), vì nhiễu do mi thường chỉ có ở một mắt; `raw_*` là số chưa lọc. Pha nhanh được nhận ra bằng cách so với tốc độ trôi quanh đó, không so với 0. `ImgLeft`/`ImgRight` là phía của ảnh. Đối chứng: bài Calibration không được ra aSPV nào.
+- `label.py` (khuôn trang ở `label.html`): nhãn tay cho tâm đồng tử. `make "<thư mục>" --out "<trang.html>"` chọn 100 khung (90 khác nhau, 10 lặp lại) từ kết quả `marker.py`, xoá dấu + rồi nhúng ảnh vào trang; `score "<nhãn>_labels.json" --key "<trang>_key.csv"` so nhãn với dấu + và với `marker.py`. Chạy bằng `uv run` như trên.
+- Người chấm bấm lên bờ đồng tử, trang tự khớp elip hoặc hình tròn. Giữ chấm "mù": không hiện dấu +, tên video hay trạng thái trong trang. Trang, khoá và nhãn chứa dữ liệu mắt nên phải để ngoài repo.
+- Video mắt có thể là dữ liệu người bệnh: `.gitignore` chặn video và kết quả. Không commit chúng.
+
 ### `portfolio/`: đã chuyển sang repo riêng
 - Trang cá nhân giờ ở repo `ngqacuongg/ngqacuongg.github.io`, thư mục máy `~/Downloads/ngqacuongg.github.io`, địa chỉ https://ngqacuongg.github.io/ . Mọi ghi chú về portfolio nằm trong CLAUDE.md của repo đó.
 - Ở repo này, `portfolio/` chỉ còn các trang chuyển hướng (trang chính, `cv/`, hai bài trong `lessons/`) để link cũ không bị hỏng. Không sửa portfolio ở đây nữa.

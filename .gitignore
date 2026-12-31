@@ -8,5 +8,23 @@ briefs/
 skill-drafts/
 # Kết quả graphify (knowledge graph của repo, tạo lại được)
 graphify-out/
+# Video mắt và kết quả DeepVOG (có thể là dữ liệu người bệnh, không đăng công khai)
+deepvog/*
+!deepvog/run.py
+!deepvog/marker.py
+!deepvog/label.py
+!deepvog/trace.py
+!deepvog/trace3d.py
+!deepvog/aspv.py
+!deepvog/label.html
+*_deepvog.*
+*_marker.*
+*_key.csv
+*_trace.*
+*_aspv.*
+*_labels*
+*.mp4
+*.mov
+*.avi
 # Dữ liệu follower Instagram (riêng tư, không đăng công khai)
 instagram/**/*.json
