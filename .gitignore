@@ -16,6 +16,8 @@ deepvog/*
 !deepvog/trace.py
 !deepvog/trace3d.py
 !deepvog/aspv.py
+!deepvog/app.py
+!deepvog/app.html
 !deepvog/label.html
 *_deepvog.*
 *_marker.*

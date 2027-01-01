@@ -8,12 +8,14 @@ Chạy:  uv run deepvog/trace.py "<thư mục video>" --out "<thư mục kết q
 
 Mỗi video ra một <tên>_trace.csv, đơn vị pixel, chưa đổi sang độ và chưa lọc.
 Chạy lại thì bỏ qua video đã đo. good = 1: elip đủ tin để dùng.
+Từ 3 video thì mỗi nhân máy đo một video; ít hơn thì các nhân chia nhau khung của từng video. Số liệu giống hệt nhau.
 """
 import argparse
 import csv
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from itertools import islice
 from pathlib import Path
 
 import cv2
@@ -24,15 +26,26 @@ from marker import MIN_SUPPORT, crops, measure  # noqa: E402
 COLS = ["frame", "time_s", "half", "good", "pupil_x", "pupil_y", "pupil_diameter", "marker_x", "marker_y", "support", "wobble"]
 
 
-def trace(path, out, limit=4):
+def one(job):
+    i, h, g, limit = job
     cv2.setNumThreads(1)
-    fps = cv2.VideoCapture(str(path)).get(cv2.CAP_PROP_FPS) or 25
+    r, e = measure(g, limit)
+    return dict(r, frame=i, half=h, good=int(bool(e) and r["support"] >= MIN_SUPPORT and r["wobble"] <= limit))
+
+
+def trace(path, out, limit=4, pool=None):
+    cap = cv2.VideoCapture(str(path))
+    fps, total = cap.get(cv2.CAP_PROP_FPS) or 25, int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    jobs = ((i, h, cv2.cvtColor(x, cv2.COLOR_BGR2GRAY), limit) for i, hs in crops(path, lambda i: True) for h, x in hs.items())
     rows = []
-    for i, halves in crops(path, lambda i: True):
-        for h, x in halves.items():
-            r, e = measure(cv2.cvtColor(x, cv2.COLOR_BGR2GRAY), limit)
-            good = int(bool(e) and r["support"] >= MIN_SUPPORT and r["wobble"] <= limit)
-            rows.append(dict(r, frame=i, time_s=round(i / fps, 3), half=h, good=good))
+    if pool:
+        while part := list(islice(jobs, 400)):      # từng đợt, để không giữ cả video trong bộ nhớ
+            rows += pool.map(one, part, chunksize=10)
+            print(f"khung {part[-1][0] + 1}/{total}", flush=True)
+    else:
+        rows = list(map(one, jobs))
+    for r in rows:
+        r["time_s"] = round(r["frame"] / fps, 3)
     f = out / f"{path.stem}_trace.csv"
     tmp = f.with_suffix(".tmp")             # ghi xong mới đổi tên, để file dở không bị coi là đã đo
     with open(tmp, "w", newline="", encoding="utf-8") as fh:
@@ -56,6 +69,10 @@ def main():
     vids.sort(key=lambda v: ("Hallpike" not in v.name, -v.stat().st_size))
     print(f"{len(vids)} video cần đo\ntin được  có dấu +", flush=True)
     with ProcessPoolExecutor(a.jobs) as ex:
+        if len(vids) < 3:
+            for v in vids:
+                print(trace(v, a.out, pool=ex), flush=True)
+            return
         jobs = {ex.submit(trace, v, a.out): v for v in vids}
         for j in as_completed(jobs):
             try:
